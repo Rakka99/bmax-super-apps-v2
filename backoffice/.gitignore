@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.local
+.env.production
+.env.*.local
+deploy/.deploy_known_hosts
+.cloudflared.token
+*.cloudflared.token*
+.login-test.json
+*.tsbuildinfo
+.DS_Store

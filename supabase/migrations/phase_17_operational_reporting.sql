@@ -1,0 +1,3 @@
+-- Phase 17: Operational Reporting & Export
+-- Server-authoritative reporting with role scoping.
+-- See the applied migration in the Supabase project for the canonical definition.

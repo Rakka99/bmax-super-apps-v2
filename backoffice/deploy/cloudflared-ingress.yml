@@ -1,0 +1,6 @@
+# Potongan untuk config cloudflared yang sudah ada.
+# Aturan ini harus berada SEBELUM catch-all (service: http_status:404 / http://...).
+# configure-cloudflare.sh menambahkannya otomatis.
+ingress:
+  - hostname: backoffice.bmax.web.id
+    service: http://127.0.0.1:3101

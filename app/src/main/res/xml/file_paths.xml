@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="shared_docs" path="invoices/" />
+    <!-- Ekspor CSV panel admin (Laporan): shareCsv menulis ke cache/admin_export/. -->
+    <cache-path name="admin_export" path="admin_export/" />
+    <files-path name="pdil_photos" path="pdil_photos/" />
+</paths>

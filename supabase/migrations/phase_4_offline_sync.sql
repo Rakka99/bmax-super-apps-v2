@@ -1,0 +1,2 @@
+-- Phase 4: durable offline field-operation sync + idempotent server RPCs.
+-- Applied to the Bmax-Super-Apps Supabase project.

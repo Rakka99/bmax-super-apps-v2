@@ -1,0 +1,4155 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap");
+
+/* ==========================================================================
+   BMAX PLN Grid — Quiet Electricity
+   Lapisan tema terang di atas shell Blue Electric Glass. Semua data tetap
+   berasal dari server; file ini hanya mengubah presentasi.
+   ========================================================================== */
+
+html[data-theme="electric"] {
+  color-scheme: light;
+  --bg: #eaf4fb;
+  --bg-2: #d8eaf8;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-soft: rgba(248, 252, 255, 0.7);
+  --ink: #071a33;
+  --ink-strong: #061a33;
+  --muted: #4b6680;
+  --muted-soft: #4b6680;
+  --line: #d1e4f3;
+  --line-strong: #bcd8ed;
+  --green: #0e8a5f;
+  --green-deep: #082844;
+  --green-darkest: #061a33;
+  --lime: #ffd200;
+  --lime-soft: rgba(255, 210, 0, 0.14);
+  --amber: #b77900;
+  --amber-soft: rgba(255, 224, 160, 0.55);
+  --blue: #0066b3;
+  --blue-soft: rgba(40, 168, 224, 0.12);
+  --violet: #0066b3;
+  --violet-soft: rgba(0, 102, 179, 0.08);
+  --red: #e31e24;
+  --red-soft: rgba(227, 30, 36, 0.08);
+  --shadow: 0 18px 42px -28px rgba(6, 26, 51, 0.45);
+  --radius: 14px;
+  --glass-border: #d1e4f3;
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --topbar-bg: rgba(247, 251, 255, 0.84);
+  --primary-gradient: linear-gradient(135deg, #0066b3, #00558f);
+  --primary-gradient-hover: linear-gradient(135deg, #0a76c9, #00558f);
+  --brand-gradient: linear-gradient(145deg, #28a8e0, #0066b3 62%, #00558f);
+  --sidebar-bg: linear-gradient(180deg, #061a33 0%, #082844 56%, #061a33 100%);
+  --sidebar-ink: #dcecff;
+  --sidebar-muted: #8fb3d0;
+  --sidebar-active-bg: linear-gradient(90deg, rgba(40, 168, 224, 0.19), rgba(40, 168, 224, 0.035));
+  --sidebar-active-ink: #ffffff;
+  --sidebar-border: rgba(126, 190, 240, 0.18);
+  --sidebar-brand: #ffffff;
+  --hero-bg: transparent;
+  --trend-area: #0066b3;
+  --trend-line-1: #28a8e0;
+  --trend-line-1-end: #6ed6ff;
+  --trend-line-2: #0066b3;
+  --trend-line-2-end: #00558f;
+  --ok: #087556;
+  --ok-soft: rgba(231, 251, 244, 0.7);
+  --warn: #7a4c00;
+  --warn-soft: rgba(255, 224, 160, 0.55);
+  --danger: #a3262b;
+  --danger-soft: rgba(227, 30, 36, 0.08);
+  --info: #0066b3;
+  --info-soft: rgba(40, 168, 224, 0.12);
+  --font: "Plus Jakarta Sans", "Segoe UI", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+/* --- Canvas --------------------------------------------------------------- */
+
+html[data-theme="electric"] body {
+  color: var(--ink) !important;
+  background:
+    radial-gradient(circle at 82% -8%, rgba(40, 168, 224, 0.18), transparent 30rem),
+    radial-gradient(circle at 8% 105%, rgba(255, 210, 0, 0.07), transparent 26rem),
+    linear-gradient(180deg, #f4faff 0%, #eaf4fb 52%, #dfeef9 100%) !important;
+  background-attachment: fixed !important;
+  font-family: var(--font);
+}
+
+html[data-theme="electric"] body::before {
+  display: block !important;
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(0, 102, 179, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 102, 179, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, black, transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent 72%);
+}
+
+html[data-theme="electric"] body::after {
+  display: none !important;
+}
+
+html[data-theme="electric"] .app-shell {
+  position: relative;
+  z-index: 1;
+  grid-template-columns: 16.5rem minmax(0, 1fr) !important;
+}
+
+html[data-theme="electric"] .workspace,
+html[data-theme="electric"] .content,
+html[data-theme="electric"] .dashboard-tuester,
+html[data-theme="electric"] .directory-page {
+  background: transparent !important;
+}
+
+/* --- Sidebar -------------------------------------------------------------- */
+
+html[data-theme="electric"] .sidebar,
+html[data-theme="electric"] .mobile-drawer {
+  color: #dcecff !important;
+  border-right: 1px solid rgba(126, 190, 240, 0.18) !important;
+  background:
+    linear-gradient(rgba(40, 168, 224, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(40, 168, 224, 0.04) 1px, transparent 1px),
+    radial-gradient(circle at 50% 0%, rgba(40, 168, 224, 0.13), transparent 20rem),
+    linear-gradient(180deg, #061a33 0%, #082844 56%, #061a33 100%) !important;
+  background-size: 28px 28px, 28px 28px, auto, auto !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .sidebar {
+  padding: 20px 14px 16px !important;
+}
+
+html[data-theme="electric"] .sidebar-brand {
+  padding: 0 8px 17px !important;
+  border-bottom-color: rgba(126, 190, 240, 0.18) !important;
+}
+
+html[data-theme="electric"] .sidebar-brand .brand-name,
+html[data-theme="electric"] .mobile-drawer .brand-name {
+  color: #ffffff !important;
+  font-family: var(--font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="electric"] .sidebar-brand .brand-subtitle,
+html[data-theme="electric"] .mobile-drawer .brand-subtitle {
+  margin-top: 3px !important;
+  color: #8fb3d0 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .sidebar-search {
+  margin: 15px 4px 10px !important;
+  padding: 9px 10px !important;
+  border: 1px solid rgba(126, 190, 240, 0.22) !important;
+  border-radius: 9px !important;
+  color: #8fb3d0 !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .sidebar-search:focus-within {
+  border-color: rgba(255, 210, 0, 0.55) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 0 0 3px rgba(255, 210, 0, 0.08) !important;
+}
+
+html[data-theme="electric"] .sidebar-search input,
+html[data-theme="electric"] .mobile-drawer .sidebar-search input {
+  color: #dcecff !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--font) !important;
+  font-size: 11px !important;
+}
+
+html[data-theme="electric"] .sidebar-search input::placeholder,
+html[data-theme="electric"] .mobile-drawer .sidebar-search input::placeholder {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .sidebar-search-icon {
+  width: 13px !important;
+  height: 13px !important;
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .sidebar-search-clear {
+  width: 1.15rem !important;
+  height: 1.15rem !important;
+  color: #8fb3d0 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  font-size: 0.82rem !important;
+}
+
+html[data-theme="electric"] .sidebar-search-clear:hover,
+html[data-theme="electric"] .sidebar-search-clear:focus-visible {
+  color: #061a33 !important;
+  background: #8fdcff !important;
+}
+
+html[data-theme="electric"] .sidebar-nav {
+  margin-top: 0 !important;
+  padding: 0 0.15rem !important;
+  scrollbar-color: rgba(126, 190, 240, 0.3) transparent !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-section + .sidebar-nav-section {
+  margin-top: 16px !important;
+  padding-top: 14px !important;
+  border-top-color: rgba(126, 190, 240, 0.12) !important;
+}
+
+html[data-theme="electric"] .sidebar-section-label,
+html[data-theme="electric"] .sidebar-label {
+  margin: 16px 10px 6px !important;
+  color: #6f95b5 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.15em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-links {
+  gap: 2px !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link {
+  min-height: 36px !important;
+  gap: 10px !important;
+  padding: 8px 10px !important;
+  border: 1px solid transparent !important;
+  border-left: 3px solid transparent !important;
+  border-radius: 7px !important;
+  color: #b8cee2 !important;
+  font-family: var(--font) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link:hover,
+html[data-theme="electric"] .sidebar-nav-link.is-active {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  border-left-color: #ffd200 !important;
+  background: var(--sidebar-active-bg) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link.is-active {
+  font-weight: 700 !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-icon {
+  width: 15px !important;
+  height: 15px !important;
+  color: #8fb3d0 !important;
+  opacity: 0.9 !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link.is-active .sidebar-nav-icon {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-plus {
+  color: #6f95b5 !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-active-dot {
+  width: 5px !important;
+  height: 5px !important;
+  background: #ffd200 !important;
+  box-shadow: 0 0 0 3px rgba(255, 210, 0, 0.12) !important;
+}
+
+html[data-theme="electric"] .sidebar-plan {
+  margin: auto 0.2rem 0.65rem !important;
+  padding: 11px 12px !important;
+  border: 1px solid rgba(126, 190, 240, 0.2) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-head {
+  gap: 5px !important;
+  color: #9fe8c9 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-badge {
+  padding: 2px 6px !important;
+  border-radius: 999px !important;
+  color: #061a33 !important;
+  background: #8fdcff !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-title {
+  margin: 6px 0 1px !important;
+  color: #f1f9ff !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-meta {
+  margin-top: 4px !important;
+  color: #8fb3d0 !important;
+  font-size: 9px !important;
+}
+
+html[data-theme="electric"] .sidebar-foot {
+  margin-top: 0 !important;
+  padding-top: 12px !important;
+  border-top-color: rgba(126, 190, 240, 0.16) !important;
+  color: #6f95b5 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  letter-spacing: 0.03em !important;
+}
+
+html[data-theme="electric"] .sidebar-foot .status-dot,
+html[data-theme="electric"] .status-dot {
+  width: 5px !important;
+  height: 5px !important;
+  background: #47e6b1 !important;
+  box-shadow: 0 0 0 3px rgba(71, 230, 177, 0.12) !important;
+}
+
+html[data-theme="electric"] .mobile-drawer {
+  width: min(18rem, 86vw) !important;
+}
+
+html[data-theme="electric"] .mobile-drawer-backdrop {
+  background: rgba(6, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .mobile-drawer-close {
+  color: #dcecff !important;
+  border-color: rgba(126, 190, 240, 0.22) !important;
+  border-radius: 9px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-theme="electric"] .mobile-drawer-nav .sidebar-search {
+  margin: 13px 0 10px !important;
+}
+
+html[data-theme="electric"] .mobile-menu-button {
+  color: #071a33 !important;
+  border-color: #d1e4f3 !important;
+  background: #ffffff !important;
+  box-shadow: 0 6px 18px -14px rgba(6, 26, 51, 0.45) !important;
+}
+
+/* --- Topbar --------------------------------------------------------------- */
+
+html[data-theme="electric"] .topbar {
+  min-height: 68px;
+  padding: 12px 28px !important;
+  border-bottom: 1px solid rgba(192, 220, 241, 0.8) !important;
+  background: var(--topbar-bg) !important;
+  box-shadow: 0 12px 30px -28px rgba(6, 26, 51, 0.5) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .topbar-eyebrow {
+  margin: 0 0 3px !important;
+  color: #0066b3 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.11em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .topbar-title {
+  margin: 0 !important;
+  color: #071a33 !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-theme="electric"] .topbar-subtitle {
+  margin: 2px 0 0 !important;
+  color: #4b6680 !important;
+  font-size: 10.5px !important;
+}
+
+html[data-theme="electric"] .topbar-actions {
+  gap: 9px !important;
+}
+
+html[data-theme="electric"] .topbar-live-pill {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid #c2e8d9;
+  border-radius: 8px;
+  color: #087556 !important;
+  background: rgba(231, 251, 244, 0.7) !important;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+html[data-theme="electric"] .topbar-live-pill .live-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #15a46f;
+  box-shadow: 0 0 0 3px rgba(21, 164, 111, 0.12);
+}
+
+html[data-theme="electric"] .account {
+  gap: 9px !important;
+  padding: 4px 5px 4px 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.8) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .account-avatar {
+  width: 32px !important;
+  height: 32px !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: linear-gradient(145deg, #28a8e0, #0066b3) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme="electric"] .account-copy strong {
+  color: #071a33 !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .account-copy span {
+  color: #4b6680 !important;
+  font-size: 8px !important;
+}
+
+html[data-theme="electric"] .account .button {
+  min-height: 28px !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  font-size: 9px !important;
+}
+
+/* --- Content / page headers ---------------------------------------------- */
+
+html[data-theme="electric"] .content {
+  max-width: 1440px !important;
+  padding: 22px 28px 30px !important;
+  color: var(--ink);
+}
+
+html[data-theme="electric"] .list-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 0 16px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .list-head::after {
+  display: none !important;
+}
+
+html[data-theme="electric"] .list-head h1,
+html[data-theme="electric"] .list-head h2,
+html[data-theme="electric"] .list-head h3 {
+  margin: 0 !important;
+  color: #071a33 !important;
+  font-size: 27px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1.14 !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="electric"] .list-head p {
+  max-width: 58rem;
+  margin: 7px 0 0 !important;
+  color: #4b6680 !important;
+  font-size: 11.5px !important;
+  line-height: 1.55 !important;
+}
+
+html[data-theme="electric"] .list-head .eyebrow {
+  margin: 0 0 6px !important;
+  color: #0066b3 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .list-meta {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-theme="electric"] .list-count {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px !important;
+  border: 1px solid #d1e4f3 !important;
+  border-radius: 8px !important;
+  color: #4b6680 !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  box-shadow: none !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  white-space: nowrap;
+}
+
+html[data-theme="electric"] .list-count span {
+  order: 2;
+  color: #4b6680 !important;
+  font-size: 8.5px !important;
+  text-transform: lowercase;
+}
+
+html[data-theme="electric"] .list-count strong {
+  order: 1;
+  color: #071a33 !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+/* --- Panels, toolbars, filters ------------------------------------------- */
+
+html[data-theme="electric"] .panel,
+html[data-theme="electric"] .kpi-card,
+html[data-theme="electric"] .money-card,
+html[data-theme="electric"] .list-toolbar,
+html[data-theme="electric"] .filter-bar,
+html[data-theme="electric"] .dash-toolbar,
+html[data-theme="electric"] .dash-kpi,
+html[data-theme="electric"] .dashboard-tuester .dash-card,
+html[data-theme="electric"] .empty-state,
+html[data-theme="electric"] .denied-card,
+html[data-theme="electric"] .scope-chip,
+html[data-theme="electric"] .alert-list li {
+  border: 1px solid #d1e4f3 !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 18px 42px -28px rgba(6, 26, 51, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+
+html[data-theme="electric"] .panel::before,
+html[data-theme="electric"] .filter-bar::before,
+html[data-theme="electric"] .list-toolbar::before,
+html[data-theme="electric"] .dash-toolbar::before {
+  display: none !important;
+}
+
+html[data-theme="electric"] .panel-head {
+  padding: 13px 15px 0 !important;
+  border-bottom: 1px solid #e1eef8 !important;
+}
+
+html[data-theme="electric"] .panel-head h2,
+html[data-theme="electric"] .panel-head h3,
+html[data-theme="electric"] .dash-card-head h3 {
+  color: #071a33 !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+}
+
+html[data-theme="electric"] .panel-subtitle,
+html[data-theme="electric"] .panel-sub,
+html[data-theme="electric"] .dash-card-head .panel-subtitle {
+  color: #4b6680 !important;
+  font-family: var(--font) !important;
+  font-size: 9.5px !important;
+}
+
+html[data-theme="electric"] .panel-foot {
+  color: #4b6680 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px !important;
+}
+
+html[data-theme="electric"] .eyebrow {
+  color: #0066b3 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .filter-bar,
+html[data-theme="electric"] .list-toolbar,
+html[data-theme="electric"] .dash-toolbar {
+  padding: 12px 14px !important;
+  margin-bottom: 16px !important;
+}
+
+html[data-theme="electric"] .filter-copy {
+  min-width: 135px;
+  padding-bottom: 3px;
+}
+
+html[data-theme="electric"] .filter-label {
+  color: #0066b3 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .filter-note {
+  color: #4b6680 !important;
+  font-family: var(--font) !important;
+  font-size: 9.5px !important;
+}
+
+html[data-theme="electric"] .field {
+  gap: 5px !important;
+}
+
+html[data-theme="electric"] .field > span,
+html[data-theme="electric"] .select-field > span,
+html[data-theme="electric"] .filter-field > span {
+  color: #385a78 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] input,
+html[data-theme="electric"] select,
+html[data-theme="electric"] textarea {
+  color: #071a33 !important;
+  border: 1px solid #bcd8ed !important;
+  border-radius: 8px !important;
+  background: rgba(248, 252, 255, 0.9) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] input::placeholder,
+html[data-theme="electric"] textarea::placeholder {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] select {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 10.5px;
+}
+
+html[data-theme="electric"] .field input,
+html[data-theme="electric"] .field select {
+  height: 34px !important;
+  font-size: 10.5px !important;
+}
+
+html[data-theme="electric"] .button {
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  border-radius: 8px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  transform: none !important;
+}
+
+html[data-theme="electric"] .button-primary {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  background-color: #0066b3 !important;
+  background-image: linear-gradient(135deg, #0066b3, #00558f) !important;
+  box-shadow: 0 8px 18px -12px rgba(0, 102, 179, 0.85) !important;
+}
+
+html[data-theme="electric"] .button-ghost {
+  color: #071a33 !important;
+  border-color: #bcd8ed !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="electric"] .dash-toolbar-meta,
+html[data-theme="electric"] .dash-week-y,
+html[data-theme="electric"] .dash-week-label,
+html[data-theme="electric"] .dash-status-group-label,
+html[data-theme="electric"] .dash-week-tooltip span,
+html[data-theme="electric"] .dashboard-tuester .donut-hole span,
+html[data-theme="electric"] .dashboard-tuester .donut-legend em {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .dash-period-form input {
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+html[data-theme="electric"] .dash-scope-pill {
+  color: #0066b3 !important;
+  border: 1px solid #bcd8ed !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  letter-spacing: 0.04em;
+}
+
+html[data-theme="electric"] .dash-kpi-foot,
+html[data-theme="electric"] .dash-kpi-note,
+html[data-theme="electric"] .dash-kpi-label {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .dash-card-dots {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .dash-kpi-label {
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .dash-kpi-value,
+html[data-theme="electric"] .kpi-value,
+html[data-theme="electric"] .kpi-card .kpi-value {
+  color: #071a33 !important;
+  font-size: 25px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.045em !important;
+  text-shadow: none !important;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-theme="electric"] .kpi-label {
+  color: #385a78 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .kpi-note {
+  color: #4b6680 !important;
+  font-size: 9px !important;
+}
+
+html[data-theme="electric"] .kpi-card {
+  overflow: hidden;
+  padding: 14px 15px 13px !important;
+}
+
+html[data-theme="electric"] .kpi-card::before {
+  display: block !important;
+  position: absolute;
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  height: 100% !important;
+  content: "";
+  background: var(--accent-bar, #0066b3) !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="electric"] .kpi-card:nth-child(1) { --accent-bar: #0066b3; }
+html[data-theme="electric"] .kpi-card:nth-child(2) { --accent-bar: #28a8e0; }
+html[data-theme="electric"] .kpi-card:nth-child(3) { --accent-bar: #e8a400; }
+html[data-theme="electric"] .kpi-card:nth-child(4) { --accent-bar: #ffd200; }
+html[data-theme="electric"] .kpi-card:nth-child(5) { --accent-bar: #0066b3; }
+html[data-theme="electric"] .kpi-card:nth-child(6) { --accent-bar: #28a8e0; }
+
+html[data-theme="electric"] .dash-kpi {
+  position: relative;
+  overflow: hidden;
+  padding: 1rem 1.05rem !important;
+}
+
+html[data-theme="electric"] .dash-kpi::before {
+  display: block !important;
+  position: absolute;
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  height: 100%;
+  content: "";
+  background: var(--accent-bar, #0066b3);
+  opacity: 1;
+}
+
+html[data-theme="electric"] .dash-kpi-blue { --accent-bar: #0066b3; }
+html[data-theme="electric"] .dash-kpi-amber { --accent-bar: #28a8e0; }
+html[data-theme="electric"] .dash-kpi-green { --accent-bar: #e8a400; }
+html[data-theme="electric"] .dash-kpi-violet { --accent-bar: #ffd200; }
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta {
+  padding: 3px 6px !important;
+  border-radius: 5px !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-positive {
+  color: #087556 !important;
+  border-color: rgba(14, 138, 95, 0.18) !important;
+  background: rgba(14, 138, 95, 0.09) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-negative {
+  color: #a3262b !important;
+  border-color: rgba(227, 30, 36, 0.18) !important;
+  background: rgba(227, 30, 36, 0.085) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-neutral {
+  color: #4b6680 !important;
+  border-color: #d1e4f3 !important;
+  background: #f4f9fd !important;
+}
+
+html[data-theme="electric"] .dash-spark-blue { color: #0066b3 !important; }
+html[data-theme="electric"] .dash-spark-amber { color: #28a8e0 !important; }
+html[data-theme="electric"] .dash-spark-green { color: #e8a400 !important; }
+html[data-theme="electric"] .dash-spark-violet { color: #b77900 !important; }
+
+/* --- Dashboard panels & charts ------------------------------------------- */
+
+html[data-theme="electric"] .dashboard-tuester .dash-card {
+  padding: 1.05rem 1.15rem !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .dash-card-head {
+  margin-bottom: 0.85rem !important;
+  padding-bottom: 0.65rem !important;
+  border-bottom: 1px solid #e1eef8 !important;
+}
+
+html[data-theme="electric"] .dash-card-action {
+  padding: 6px 9px !important;
+  border: 1px solid #bcd8ed !important;
+  border-radius: 7px !important;
+  color: #071a33 !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="electric"] .dash-card-action:hover {
+  color: #0066b3 !important;
+  border-color: #28a8e0 !important;
+  background: #eaf6ff !important;
+}
+
+html[data-theme="electric"] .dash-week-y,
+html[data-theme="electric"] .dash-week-label {
+  color: #4b6680 !important;
+  font-size: 8px !important;
+}
+
+html[data-theme="electric"] .dash-week-group.is-active .dash-week-bars {
+  border-color: rgba(255, 210, 0, 0.35) !important;
+  background: rgba(255, 210, 0, 0.08) !important;
+}
+
+html[data-theme="electric"] .dash-bar-billed {
+  border-top: 3px solid #0066b3 !important;
+  background: linear-gradient(180deg, rgba(0, 102, 179, 0.62), rgba(0, 102, 179, 0.16)) !important;
+}
+
+html[data-theme="electric"] .dash-bar-paid {
+  border-top: 3px solid #28a8e0 !important;
+  background: linear-gradient(180deg, rgba(40, 168, 224, 0.55), rgba(40, 168, 224, 0.12)) !important;
+}
+
+html[data-theme="electric"] .dash-week-group.is-active .dash-week-label {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .dash-week-tooltip {
+  border-color: #d1e4f3 !important;
+  color: #071a33 !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 28px -18px rgba(6, 26, 51, 0.45) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-legend li {
+  border-color: #d1e4f3 !important;
+  border-radius: 6px !important;
+  color: #4b6680 !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  font-size: 8px !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-legend strong {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .legend-dot-primary {
+  background: #0066b3 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .legend-dot-amber {
+  background: #e8a400 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole {
+  border-color: #e1eef8 !important;
+  color: #071a33 !important;
+  background: #ffffff !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole span {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole strong {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .dash-top-legend i.is-primary {
+  background: #0066b3 !important;
+}
+
+html[data-theme="electric"] .dash-top-legend i.is-dashed {
+  border-color: #e8a400 !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .dash-status-avatar.is-top,
+html[data-theme="electric"] .dash-tracker-avatar {
+  color: #0066b3 !important;
+  background: rgba(40, 168, 224, 0.12) !important;
+}
+
+html[data-theme="electric"] .dash-status-avatar.is-warn {
+  color: #7a4c00 !important;
+  background: rgba(255, 210, 0, 0.2) !important;
+}
+
+html[data-theme="electric"] .dash-status-pill.is-active {
+  color: #087556 !important;
+  background: rgba(14, 138, 95, 0.09) !important;
+}
+
+html[data-theme="electric"] .dash-status-pill.is-warn {
+  color: #7a4c00 !important;
+  background: rgba(255, 210, 0, 0.2) !important;
+}
+
+html[data-theme="electric"] .dash-tracker-active {
+  border-color: #d1e4f3 !important;
+  background: rgba(234, 246, 255, 0.7) !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .dash-tracker-label,
+html[data-theme="electric"] .dash-tracker-btn {
+  color: #0066b3 !important;
+  background: rgba(40, 168, 224, 0.1) !important;
+}
+
+html[data-theme="electric"] .dash-top-callout {
+  border-color: #d1e4f3 !important;
+  background: #ffffff !important;
+  box-shadow: 0 10px 28px -18px rgba(6, 26, 51, 0.45) !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .dash-status-row span,
+html[data-theme="electric"] .dash-tracker-row span,
+html[data-theme="electric"] .dash-tracker-caption,
+html[data-theme="electric"] .dash-tracker-list-head,
+html[data-theme="electric"] .dash-top-callout span,
+html[data-theme="electric"] .dash-top-labels,
+html[data-theme="electric"] .dash-top-legend,
+html[data-theme="electric"] .dashboard-tuester .page-foot {
+  color: #4b6680 !important;
+}
+
+/* --- Tables --------------------------------------------------------------- */
+
+html[data-theme="electric"] .data-table,
+html[data-theme="electric"] .billing-monitor,
+html[data-theme="electric"] .monitor-customer-table {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .data-table thead th,
+html[data-theme="electric"] .billing-monitor thead th,
+html[data-theme="electric"] .monitor-customer-table thead th {
+  color: #0b2b4b !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.55) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.7) !important;
+  background: #dcecf9 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.66rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .data-table tbody td,
+html[data-theme="electric"] .billing-monitor tbody td,
+html[data-theme="electric"] .monitor-customer-table tbody td {
+  color: #1c3d5e !important;
+  border-bottom: 1px solid #e1eef8 !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .data-table tbody tr:nth-child(even) td,
+html[data-theme="electric"] .billing-monitor tbody tr:nth-child(even) td,
+html[data-theme="electric"] .monitor-customer-table tbody tr:nth-child(even) td {
+  background: rgba(226, 244, 255, 0.34) !important;
+}
+
+html[data-theme="electric"] .data-table tbody tr:hover td,
+html[data-theme="electric"] .billing-monitor tbody tr:hover td,
+html[data-theme="electric"] .monitor-customer-table tbody tr:hover td {
+  background: rgba(207, 235, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-group td {
+  color: #0b2a4a !important;
+  border-color: #c5dff2 !important;
+  background: #dcecf9 !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area td {
+  color: #1c3d5e !important;
+  border-color: #e1eef8 !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area-subtotal td {
+  color: #0b2b4b !important;
+  border-color: #c5dff2 !important;
+  background: #eaf5fd !important;
+}
+
+html[data-theme="electric"] .billing-monitor-subtotal td {
+  color: #0b2b4b !important;
+  border-color: #c5dff2 !important;
+  background: #dcecf9 !important;
+}
+
+html[data-theme="electric"] .billing-monitor tfoot td,
+html[data-theme="electric"] .data-table tfoot th,
+html[data-theme="electric"] .data-table tfoot td,
+html[data-theme="electric"] tfoot th,
+html[data-theme="electric"] tfoot td {
+  color: #ffffff !important;
+  border-color: rgba(116, 183, 255, 0.45) !important;
+  background: #0b3a6a !important;
+  font-family: var(--font-mono) !important;
+  font-size: 0.66rem !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name strong,
+html[data-theme="electric"] .monitor-customer-name,
+html[data-theme="electric"] .cell-strong {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name span,
+html[data-theme="electric"] .billing-monitor-group small,
+html[data-theme="electric"] .billing-area-count,
+html[data-theme="electric"] .billing-monitor-empty,
+html[data-theme="electric"] .monitor-customer-address,
+html[data-theme="electric"] .cell-sub,
+html[data-theme="electric"] .monitor-customer-table td.mono {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .monitor-status {
+  color: #355070 !important;
+  border-color: #d1e4f3 !important;
+  background: rgba(206, 235, 255, 0.45) !important;
+}
+
+html[data-theme="electric"] .monitor-status.is-unpaid {
+  color: #7a4c00 !important;
+  border-color: rgba(180, 83, 9, 0.3) !important;
+  background: rgba(255, 224, 160, 0.55) !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-negative,
+html[data-theme="electric"] .billing-monitor .is-negative * {
+  color: #a3262b !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-good,
+html[data-theme="electric"] .billing-monitor .is-good * {
+  color: #087556 !important;
+}
+
+html[data-theme="electric"] .billing-rank-0 { color: #087556 !important; }
+html[data-theme="electric"] .billing-rank-1 { color: #0066b3 !important; }
+html[data-theme="electric"] .billing-rank-2 { color: #7a4c00 !important; }
+html[data-theme="electric"] .billing-rank-3 { color: #7a3a00 !important; }
+html[data-theme="electric"] .billing-rank-4 { color: #a3262b !important; }
+
+html[data-theme="electric"] .directory-summary,
+html[data-theme="electric"] .monitor-customer-summary {
+  color: #071a33 !important;
+  border-color: #d1e4f3 !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: none !important;
+}
+
+html[data-theme="electric"] .directory-summary-note,
+html[data-theme="electric"] .monitor-customer-summary-note,
+html[data-theme="electric"] .monitor-customer-empty,
+html[data-theme="electric"] .monitor-customer-loading,
+html[data-theme="electric"] .pagination-page {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .monitor-customer-empty strong {
+  color: #071a33 !important;
+}
+
+/* --- Badges, tabs, links, pagination ------------------------------------- */
+
+html[data-theme="electric"] .badge,
+html[data-theme="electric"] .badge-blue {
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid #d1e4f3 !important;
+  border-radius: 6px !important;
+  color: #355070 !important;
+  background: rgba(206, 235, 255, 0.45) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .badge-green {
+  color: #087556 !important;
+  border-color: #c2e8d9 !important;
+  background: rgba(231, 251, 244, 0.7) !important;
+}
+
+html[data-theme="electric"] .badge-amber {
+  color: #7a4c00 !important;
+  border-color: rgba(180, 83, 9, 0.25) !important;
+  background: rgba(255, 224, 160, 0.55) !important;
+}
+
+html[data-theme="electric"] .badge-red {
+  color: #a3262b !important;
+  border-color: rgba(227, 30, 36, 0.18) !important;
+  background: rgba(227, 30, 36, 0.08) !important;
+}
+
+html[data-theme="electric"] .badge-muted {
+  color: #355070 !important;
+  border-color: #d1e4f3 !important;
+  background: #f4f9fd !important;
+}
+
+html[data-theme="electric"] .report-tab {
+  color: #4b6680 !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .report-tab.is-active {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  background-color: #0066b3 !important;
+  background-image: linear-gradient(135deg, #0066b3, #00558f) !important;
+  box-shadow: 0 8px 18px -12px rgba(0, 102, 179, 0.85) !important;
+}
+
+html[data-theme="electric"] a,
+html[data-theme="electric"] .dash-card-action,
+html[data-theme="electric"] .feature-link,
+html[data-theme="electric"] .dash-tracker-list-head a {
+  color: #0066b3 !important;
+}
+
+html[data-theme="electric"] .page-link {
+  color: #4b6680 !important;
+  border-color: #d1e4f3 !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+}
+
+html[data-theme="electric"] .page-link.is-active {
+  color: #ffffff !important;
+  border-color: #0066b3 !important;
+  background: #0066b3 !important;
+}
+
+/* --- Misc pages ----------------------------------------------------------- */
+
+html[data-theme="electric"] .filter-active-summary {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .filter-active-summary strong {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .page-foot,
+html[data-theme="electric"] .note {
+  color: #4b6680 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px !important;
+}
+
+html[data-theme="electric"] .live-refresh {
+  color: #4b6680 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+}
+
+html[data-theme="electric"] .live-refresh .live-dot {
+  width: 5px !important;
+  height: 5px !important;
+  background: #15a46f !important;
+  box-shadow: 0 0 0 3px rgba(21, 164, 111, 0.12) !important;
+}
+
+html[data-theme="electric"] .gps-refresh-label,
+html[data-theme="electric"] .gps-legend,
+html[data-theme="electric"] .gps-legend span {
+  color: #4b6680 !important;
+}
+
+html[data-theme="electric"] .empty-state,
+html[data-theme="electric"] .denied-card {
+  color: #4b6680 !important;
+  background: rgba(255, 255, 255, 0.7) !important;
+}
+
+html[data-theme="electric"] .gps-map {
+  border-color: #d1e4f3 !important;
+  background: #dbeefb !important;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-bar a {
+  color: #071a33 !important;
+  border-color: #d1e4f3 !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-control-attribution {
+  color: #4b6680 !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+}
+
+html[data-theme="electric"] .leaflet-popup-content-wrapper,
+html[data-theme="electric"] .leaflet-popup-tip {
+  color: #071a33 !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+}
+
+html[data-theme="electric"] option {
+  color: #071a33 !important;
+  background: #ffffff !important;
+}
+
+/* --- Monitoring page: larger KPI cards ---------------------------------- */
+
+html[data-theme="electric"] .monitoring-page .kpi-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+
+html[data-theme="electric"] .monitoring-page .billing-monitor-scroll {
+  border-top-color: #e1eef8 !important;
+}
+
+/* --- Responsive ----------------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  html[data-theme="electric"] .monitoring-page .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  html[data-theme="electric"] .list-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 960px) {
+  html[data-theme="electric"] .app-shell {
+    grid-template-columns: 1fr !important;
+  }
+
+  html[data-theme="electric"] .topbar {
+    padding: 12px 18px !important;
+  }
+
+  html[data-theme="electric"] .content {
+    padding: 18px !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-theme="electric"] .topbar-live-pill {
+    display: none;
+  }
+
+  html[data-theme="electric"] .mobile-drawer .brand-subtitle {
+    font-size: 7px !important;
+    letter-spacing: 0.06em !important;
+  }
+
+  html[data-theme="electric"] .list-head h1,
+  html[data-theme="electric"] .list-head h2,
+  html[data-theme="electric"] .list-head h3 {
+    font-size: 23px !important;
+  }
+
+  html[data-theme="electric"] .monitoring-page .kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  html[data-theme="electric"] .filter-bar,
+  html[data-theme="electric"] .list-toolbar,
+  html[data-theme="electric"] .dash-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  html[data-theme="electric"] .filter-form,
+  html[data-theme="electric"] .monitor-filter-form,
+  html[data-theme="electric"] .report-filter-form {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="electric"] *,
+  html[data-theme="electric"] *::before,
+  html[data-theme="electric"] *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==========================================================================
+   Login — Navy Electric
+   ========================================================================== */
+
+@property --login-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html[data-theme="electric"] .login-page {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1.08fr) minmax(26rem, 0.92fr) !important;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(40, 168, 224, 0.18), transparent 30rem),
+    radial-gradient(circle at 88% 84%, rgba(0, 102, 179, 0.2), transparent 34rem),
+    linear-gradient(145deg, #041225 0%, #061a33 46%, #082844 100%) !important;
+}
+
+html[data-theme="electric"] .login-page::before {
+  position: absolute;
+  z-index: 0;
+  top: 8%;
+  left: -10%;
+  width: min(54vw, 44rem);
+  height: min(54vw, 44rem);
+  content: "";
+  pointer-events: none;
+  opacity: 0.075;
+  background: url("/icon.png") center / contain no-repeat;
+  filter: grayscale(1) brightness(3);
+  transform: rotate(-10deg);
+}
+
+html[data-theme="electric"] .login-page::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(4, 18, 37, 0.18), transparent 26%, transparent 74%, rgba(4, 18, 37, 0.34));
+}
+
+html[data-theme="electric"] .login-electric-field {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html[data-theme="electric"] .login-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.4;
+  mix-blend-mode: screen;
+}
+
+html[data-theme="electric"] .login-glow-1 {
+  top: 4%;
+  left: -10rem;
+  width: 34rem;
+  height: 34rem;
+  background: radial-gradient(circle, rgba(40, 168, 224, 0.55), transparent 68%);
+  animation: login-glow 9s ease-in-out infinite alternate;
+}
+
+html[data-theme="electric"] .login-glow-2 {
+  right: -8rem;
+  bottom: 0;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(circle, rgba(0, 102, 179, 0.48), transparent 70%);
+  animation: login-glow 11s -3s ease-in-out infinite alternate;
+}
+
+html[data-theme="electric"] .login-electric-field::before {
+  position: absolute;
+  top: 38%;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  content: "";
+  background: linear-gradient(90deg, transparent, rgba(110, 214, 255, 0.28), transparent);
+  box-shadow: 0 0 18px rgba(40, 168, 224, 0.32);
+  animation: login-power-line 6s ease-in-out infinite;
+}
+
+html[data-theme="electric"] .login-bolt {
+  position: absolute;
+  width: 68px;
+  height: 220px;
+  opacity: 0;
+  background: linear-gradient(180deg, #eafcff 0%, #8fdcff 38%, #28a8e0 100%);
+  clip-path: polygon(58% 0, 100% 0, 48% 44%, 78% 44%, 0 100%, 36% 56%, 0 56%);
+  filter:
+    drop-shadow(0 0 8px rgba(110, 214, 255, 0.95))
+    drop-shadow(0 0 26px rgba(40, 168, 224, 0.45));
+  animation: login-bolt-flicker 6.5s ease-in-out infinite;
+}
+
+html[data-theme="electric"] .login-bolt-1 {
+  top: 14%;
+  left: 9%;
+  transform: rotate(13deg) scale(0.9);
+  animation-delay: 0.8s;
+}
+
+html[data-theme="electric"] .login-bolt-2 {
+  top: 42%;
+  right: 7%;
+  transform: rotate(-17deg) scale(0.72);
+  animation-delay: 3.2s;
+}
+
+html[data-theme="electric"] .login-bolt-3 {
+  bottom: 8%;
+  left: 42%;
+  transform: rotate(8deg) scale(0.55);
+  animation-delay: 4.1s;
+}
+
+html[data-theme="electric"] .login-brand-panel,
+html[data-theme="electric"] .login-form-panel {
+  position: relative;
+  z-index: 1;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .login-brand-panel {
+  justify-content: space-between;
+  padding: clamp(2rem, 5vw, 4rem) !important;
+  color: #eaf7ff !important;
+  border-right: 1px solid rgba(110, 214, 255, 0.13) !important;
+}
+
+html[data-theme="electric"] .login-brand-lockup .brand-name {
+  color: #ffffff !important;
+  font-family: var(--font) !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+}
+
+html[data-theme="electric"] .login-brand-lockup .brand-subtitle {
+  margin-top: 3px !important;
+  color: #8fb3d0 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.09em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .login-intro {
+  max-width: 52rem !important;
+  margin-top: clamp(2.5rem, 9vh, 6rem) !important;
+  animation: login-rise 0.9s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-theme="electric"] .login-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px !important;
+  color: #6ed6ff !important;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+html[data-theme="electric"] .login-kicker::before {
+  width: 30px;
+  height: 1px;
+  content: "";
+  background: linear-gradient(90deg, #6ed6ff, #ffd200);
+  box-shadow: 0 0 10px rgba(110, 214, 255, 0.8);
+}
+
+html[data-theme="electric"] .login-hero-title {
+  max-width: 52rem !important;
+  margin: 0 !important;
+  color: #f4fbff !important;
+  font-family: var(--font) !important;
+  font-size: clamp(2.6rem, 4.7vw, 5rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.055em !important;
+  line-height: 1.02 !important;
+  text-shadow:
+    0 0 38px rgba(40, 168, 224, 0.28),
+    0 2px 0 rgba(4, 18, 37, 0.35) !important;
+}
+
+html[data-theme="electric"] .login-hero-brand,
+html[data-theme="electric"] .login-hero-line {
+  display: block;
+}
+
+html[data-theme="electric"] .login-hero-brand {
+  color: #ffffff !important;
+}
+
+html[data-theme="electric"] .login-hero-line {
+  color: #d8efff !important;
+}
+
+html[data-theme="electric"] .login-hero-line.login-heading-accent {
+  color: transparent !important;
+  background: linear-gradient(100deg, #8fdcff 0%, #28a8e0 42%, #ffd200 100%) !important;
+  background-size: 200% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  filter: drop-shadow(0 0 22px rgba(40, 168, 224, 0.3));
+  animation: login-accent 7s ease-in-out infinite alternate;
+}
+
+html[data-theme="electric"] .login-brand-foot {
+  margin: 0 !important;
+  color: #5d86a6 !important;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-theme="electric"] .login-form-panel {
+  min-height: 100vh;
+  padding: 2rem !important;
+}
+
+html[data-theme="electric"] .login-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  max-width: 28rem !important;
+  padding: clamp(1.8rem, 3.6vw, 2.6rem) !important;
+  border: 1px solid rgba(110, 214, 255, 0.26) !important;
+  border-radius: 18px !important;
+  color: #eaf7ff !important;
+  background:
+    linear-gradient(145deg, rgba(9, 40, 68, 0.92), rgba(4, 20, 38, 0.96)) !important;
+  box-shadow:
+    0 34px 90px rgba(0, 0, 0, 0.52),
+    0 0 60px rgba(40, 168, 224, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  animation: login-card-in 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-theme="electric"] .login-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: auto !important;
+  height: auto !important;
+  padding: 1px;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  opacity: 0.8;
+  background: conic-gradient(
+    from var(--login-angle),
+    rgba(110, 214, 255, 0.08),
+    #6ed6ff 16%,
+    #ffd200 25%,
+    rgba(110, 214, 255, 0.08) 38%,
+    rgba(40, 168, 224, 0.55) 68%,
+    rgba(110, 214, 255, 0.08)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: login-border-spin 7s linear infinite;
+}
+
+html[data-theme="electric"] .login-card::after {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 10%;
+  width: 80%;
+  height: 1px;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(110, 214, 255, 0.85), transparent);
+  opacity: 0.55;
+  animation: login-card-sheen 6s ease-in-out infinite;
+}
+
+html[data-theme="electric"] .login-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="electric"] .login-card-heading h2 {
+  margin: 0 !important;
+  color: #f4fbff !important;
+  font-size: 1.8rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.04em !important;
+}
+
+html[data-theme="electric"] .login-card-heading .eyebrow {
+  margin: 0 0 10px !important;
+  color: #6ed6ff !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+  letter-spacing: 0.16em !important;
+}
+
+html[data-theme="electric"] .login-card-heading > p:last-child {
+  margin: 0.55rem 0 0 !important;
+  color: #8fb3d0 !important;
+  font-size: 0.85rem !important;
+}
+
+html[data-theme="electric"] .login-card .field {
+  gap: 7px !important;
+  color: #8fb3d0 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+
+html[data-theme="electric"] .login-card .field input {
+  min-height: 48px !important;
+  padding: 0 14px !important;
+  border: 1px solid rgba(110, 214, 255, 0.2) !important;
+  border-radius: 9px !important;
+  color: #f4fbff !important;
+  background: rgba(2, 13, 27, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  font-family: var(--font) !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+html[data-theme="electric"] .login-card .field input::placeholder {
+  color: #6f95b5 !important;
+}
+
+html[data-theme="electric"] .login-card .field input:focus {
+  border-color: #6ed6ff !important;
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(40, 168, 224, 0.14),
+    0 0 26px rgba(40, 168, 224, 0.18) !important;
+}
+
+html[data-theme="electric"] .login-card .field input:-webkit-autofill,
+html[data-theme="electric"] .login-card .field input:-webkit-autofill:hover,
+html[data-theme="electric"] .login-card .field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f4fbff !important;
+  caret-color: #f4fbff;
+  -webkit-box-shadow: 0 0 0 1000px #071f38 inset !important;
+  transition: background-color 9999s ease-out;
+}
+
+html[data-theme="electric"] .login-card .login-form {
+  gap: 0.95rem !important;
+  margin-top: 1.6rem !important;
+}
+
+html[data-theme="electric"] .login-card .login-submit {
+  width: 100%;
+  min-height: 46px !important;
+  margin-top: 0.25rem !important;
+  border: 1px solid rgba(110, 214, 255, 0.32) !important;
+  border-radius: 9px !important;
+  color: #ffffff !important;
+  background-color: #0066b3 !important;
+  background-image: linear-gradient(135deg, #0066b3, #28a8e0) !important;
+  box-shadow:
+    0 14px 34px -14px rgba(40, 168, 224, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.02em !important;
+  animation:
+    login-rise 0.6s 0.44s cubic-bezier(0.22, 1, 0.36, 1) both,
+    login-button-glow 4.5s 1.4s ease-in-out infinite !important;
+}
+
+html[data-theme="electric"] .login-card .login-submit:hover {
+  filter: brightness(1.08);
+}
+
+html[data-theme="electric"] .login-card .button-spinner {
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  border-top-color: #ffffff !important;
+}
+
+html[data-theme="electric"] .login-card .login-note {
+  margin-top: 1.2rem !important;
+  padding-top: 1rem !important;
+  border-top: 1px solid rgba(110, 214, 255, 0.15) !important;
+  color: #7fa8c9 !important;
+  font-size: 0.74rem !important;
+  line-height: 1.65 !important;
+}
+
+html[data-theme="electric"] .login-card .login-note strong {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .login-card .login-footer {
+  margin-top: 1.1rem !important;
+  color: #7fa8c9 !important;
+  font-size: 0.68rem !important;
+}
+
+html[data-theme="electric"] .login-card .error-banner {
+  margin: 1rem 0 0 !important;
+  border: 1px solid rgba(255, 120, 130, 0.35) !important;
+  border-radius: 9px !important;
+  color: #ffd6da !important;
+  background: rgba(227, 30, 36, 0.16) !important;
+  font-size: 0.78rem !important;
+}
+
+html[data-theme="electric"] .login-heading-accent {
+  animation: login-accent 7s ease-in-out infinite alternate !important;
+}
+
+@keyframes login-card-in {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(26px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes login-border-spin {
+  to {
+    --login-angle: 360deg;
+  }
+}
+
+@keyframes login-card-sheen {
+  0%, 100% { opacity: 0.2; transform: translateX(-18%); }
+  50% { opacity: 0.8; transform: translateX(18%); }
+}
+
+@keyframes login-accent {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+@keyframes login-glow {
+  0%, 100% { opacity: 0.26; transform: scale(0.96); }
+  50% { opacity: 0.48; transform: scale(1.05); }
+}
+
+@keyframes login-bolt-flicker {
+  0%, 84%, 100% { opacity: 0; }
+  86% { opacity: 0.85; }
+  88% { opacity: 0.15; }
+  90% { opacity: 0.95; }
+  92% { opacity: 0.18; }
+  94% { opacity: 0.65; }
+  96% { opacity: 0.1; }
+}
+
+@keyframes login-power-line {
+  0%, 100% { opacity: 0.2; transform: scaleX(0.8); }
+  50% { opacity: 0.7; transform: scaleX(1); }
+}
+
+@keyframes login-button-glow {
+  0%, 100% { box-shadow: 0 14px 34px -14px rgba(40, 168, 224, 0.65); }
+  50% { box-shadow: 0 16px 40px -12px rgba(40, 168, 224, 0.95), 0 0 24px rgba(110, 214, 255, 0.18); }
+}
+
+@media (max-width: 960px) {
+  html[data-theme="electric"] .login-page {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto;
+  }
+
+  html[data-theme="electric"] .login-brand-panel {
+    display: flex !important;
+    min-height: 0;
+    gap: 28px;
+    padding: 28px 24px 8px !important;
+    border-right: 0 !important;
+  }
+
+  html[data-theme="electric"] .login-intro {
+    margin-top: 0 !important;
+  }
+
+  html[data-theme="electric"] .login-hero-title {
+    font-size: clamp(2rem, 8.4vw, 3.4rem) !important;
+  }
+
+  html[data-theme="electric"] .login-brand-foot {
+    display: none;
+  }
+
+  html[data-theme="electric"] .login-form-panel {
+    min-height: 0;
+    padding: 0 20px 40px !important;
+  }
+
+  html[data-theme="electric"] .login-card {
+    max-width: 30rem !important;
+  }
+}
+
+@media (max-width: 520px) {
+  html[data-theme="electric"] .login-brand-panel {
+    padding: 20px 18px 4px !important;
+  }
+
+  html[data-theme="electric"] .login-hero-title {
+    font-size: 2rem !important;
+  }
+
+  html[data-theme="electric"] .login-form-panel {
+    padding: 0 14px 32px !important;
+  }
+
+  html[data-theme="electric"] .login-card {
+    padding: 1.5rem !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="electric"] .login-card,
+  html[data-theme="electric"] .login-intro,
+  html[data-theme="electric"] .login-card .login-submit,
+  html[data-theme="electric"] .login-hero-line.login-heading-accent,
+  html[data-theme="electric"] .login-glow,
+  html[data-theme="electric"] .login-bolt,
+  html[data-theme="electric"] .login-electric-field::before,
+  html[data-theme="electric"] .login-card::before,
+  html[data-theme="electric"] .login-card::after {
+    animation: none !important;
+  }
+
+  html[data-theme="electric"] .login-bolt {
+    opacity: 0;
+  }
+}
+
+html[data-theme="electric"] .login-brand-panel::before,
+html[data-theme="electric"] .login-brand-panel::after {
+  display: none !important;
+}
+
+/* Logo login: hilangkan hexagon warisan Jarvis dan perbesar mark. */
+html[data-theme="electric"] .brand-mark-logo {
+  clip-path: none !important;
+  border: 0 !important;
+  border-radius: 0.9rem !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .login-brand-lockup .brand-mark-logo {
+  width: 3.5rem !important;
+  height: 3.5rem !important;
+}
+
+html[data-theme="electric"] .login-brand-lockup .brand-logo-img {
+  width: 3.15rem !important;
+  height: 3.15rem !important;
+}
+
+@media (max-width: 960px) {
+  html[data-theme="electric"] .login-brand-lockup .brand-mark-logo {
+    width: 3.25rem !important;
+    height: 3.25rem !important;
+  }
+
+  html[data-theme="electric"] .login-brand-lockup .brand-logo-img {
+    width: 2.9rem !important;
+    height: 2.9rem !important;
+  }
+}
+
+/* ==========================================================================
+   Compact Smart Filter + compact page chrome
+   ========================================================================== */
+
+html[data-theme="electric"] .list-head {
+  padding-bottom: 10px !important;
+}
+
+html[data-theme="electric"] .list-head h1,
+html[data-theme="electric"] .list-head h2,
+html[data-theme="electric"] .list-head h3 {
+  font-size: 23px !important;
+  letter-spacing: -0.03em !important;
+}
+
+html[data-theme="electric"] .list-head .eyebrow {
+  margin-bottom: 4px !important;
+  font-size: 8px !important;
+}
+
+html[data-theme="electric"] .list-count {
+  min-height: 26px !important;
+  padding: 0 8px !important;
+  font-size: 8px !important;
+}
+
+html[data-theme="electric"] .list-count strong {
+  font-size: 9.5px !important;
+}
+
+html[data-theme="electric"] .smart-filter {
+  position: relative;
+  z-index: 3;
+  margin: 0 0 12px !important;
+  padding: 8px 10px !important;
+  border: 1px solid #d1e4f3 !important;
+  border-radius: 11px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 12px 30px -26px rgba(6, 26, 51, 0.4) !important;
+  backdrop-filter: blur(12px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+}
+
+html[data-theme="electric"] .smart-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 7px;
+}
+
+html[data-theme="electric"] .smart-filter .field {
+  flex: 0 1 128px;
+  min-width: 0 !important;
+  gap: 4px !important;
+}
+
+html[data-theme="electric"] .smart-filter .smart-filter-search {
+  flex: 1 1 220px !important;
+  min-width: 180px !important;
+}
+
+html[data-theme="electric"] .smart-filter .smart-filter-category {
+  flex: 0 1 160px !important;
+}
+
+html[data-theme="electric"] .smart-filter .field > span {
+  font-size: 7px !important;
+  letter-spacing: 0.08em !important;
+}
+
+html[data-theme="electric"] .smart-filter input,
+html[data-theme="electric"] .smart-filter select {
+  width: 100%;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border-radius: 7px !important;
+  font-size: 10px !important;
+  line-height: 32px;
+}
+
+html[data-theme="electric"] .smart-filter select {
+  padding-right: 24px !important;
+}
+
+html[data-theme="electric"] .smart-filter .button,
+html[data-theme="electric"] .smart-filter-actions .button {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font-size: 9px !important;
+  white-space: nowrap;
+}
+
+html[data-theme="electric"] .smart-filter-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+}
+
+html[data-theme="electric"] .smart-filter-submit {
+  min-width: 64px;
+}
+
+html[data-theme="electric"] .smart-filter-more {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+html[data-theme="electric"] .smart-filter-toggle {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  list-style: none;
+  border: 1px solid #bcd8ed;
+  border-radius: 7px;
+  color: #071a33;
+  background: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+}
+
+html[data-theme="electric"] .smart-filter-toggle::-webkit-details-marker {
+  display: none;
+}
+
+html[data-theme="electric"] .smart-filter-toggle svg {
+  width: 12px;
+  height: 12px;
+  color: #0066b3;
+}
+
+html[data-theme="electric"] .smart-filter-toggle:hover,
+html[data-theme="electric"] .smart-filter-more[open] .smart-filter-toggle {
+  color: #0066b3;
+  border-color: #28a8e0;
+  background: #eaf6ff;
+}
+
+html[data-theme="electric"] .smart-filter-toggle:focus-visible {
+  outline: 2px solid #28a8e0;
+  outline-offset: 2px;
+}
+
+html[data-theme="electric"] .smart-filter-count {
+  display: inline-grid;
+  min-width: 15px;
+  height: 15px;
+  place-items: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: #ffffff;
+  background: #0066b3;
+  font-size: 7px;
+  font-weight: 700;
+}
+
+html[data-theme="electric"] .smart-filter-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 7px);
+  right: 0;
+  display: grid;
+  width: min(520px, calc(100vw - 330px));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #d1e4f3;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 20px 44px -22px rgba(6, 26, 51, 0.45);
+}
+
+html[data-theme="electric"] .smart-filter-panel-label {
+  grid-column: 1 / -1;
+  margin: 0 0 1px;
+  color: #6b8299;
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="electric"] .smart-filter-panel .field {
+  flex: 1 1 auto;
+  min-width: 0 !important;
+}
+
+html[data-theme="electric"] .smart-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+html[data-theme="electric"] .smart-filter-actions .button {
+  font-size: 9px !important;
+}
+
+/* Compact page actions, tabs, panels, and cards. */
+html[data-theme="electric"] .page-actions {
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+
+html[data-theme="electric"] .page-actions .button,
+html[data-theme="electric"] .page-actions .button-small {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  font-size: 9px !important;
+}
+
+html[data-theme="electric"] .report-tabs {
+  gap: 3px !important;
+  margin-top: 0.4rem !important;
+  padding: 3px !important;
+  border-radius: 8px !important;
+}
+
+html[data-theme="electric"] .report-tab {
+  min-height: 1.85rem !important;
+  padding: 0.3rem 0.65rem !important;
+  border-radius: 6px !important;
+  font-size: 0.68rem !important;
+}
+
+html[data-theme="electric"] .panel-head {
+  padding: 11px 13px 0 !important;
+}
+
+html[data-theme="electric"] .panel-head h2,
+html[data-theme="electric"] .panel-head h3 {
+  font-size: 12.5px !important;
+}
+
+html[data-theme="electric"] .panel-subtitle {
+  font-size: 9px !important;
+}
+
+html[data-theme="electric"] .kpi-grid,
+html[data-theme="electric"] .monitoring-page .kpi-grid {
+  gap: 9px !important;
+}
+
+html[data-theme="electric"] .kpi-card {
+  padding: 11px 12px 10px !important;
+}
+
+html[data-theme="electric"] .kpi-value,
+html[data-theme="electric"] .kpi-card .kpi-value {
+  font-size: 21px !important;
+}
+
+html[data-theme="electric"] .kpi-label {
+  font-size: 7.5px !important;
+}
+
+html[data-theme="electric"] .kpi-note {
+  font-size: 8.5px !important;
+}
+
+html[data-theme="electric"] .dash-kpi {
+  padding: 0.8rem 0.9rem !important;
+}
+
+html[data-theme="electric"] .dash-kpi-value {
+  font-size: 21px !important;
+}
+
+html[data-theme="electric"] .dash-kpi-label {
+  font-size: 7.5px !important;
+}
+
+html[data-theme="electric"] .dash-kpi-note {
+  font-size: 8.5px !important;
+}
+
+html[data-theme="electric"] .dash-toolbar {
+  padding: 8px 10px !important;
+  margin-bottom: 12px !important;
+}
+
+html[data-theme="electric"] .dash-toolbar-meta {
+  font-size: 10.5px !important;
+}
+
+html[data-theme="electric"] .dash-period-form input {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  font-size: 9.5px !important;
+}
+
+html[data-theme="electric"] .dash-period-form .button {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 9px !important;
+  font-size: 9px !important;
+}
+
+html[data-theme="electric"] .monitor-customer-search {
+  padding: 8px 10px !important;
+  margin-bottom: 8px !important;
+}
+
+html[data-theme="electric"] .monitor-customer-search .field input {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 10px !important;
+}
+
+html[data-theme="electric"] .monitor-customer-search .button {
+  height: 32px !important;
+  min-height: 32px !important;
+  font-size: 9px !important;
+}
+
+@media (max-width: 720px) {
+  html[data-theme="electric"] .smart-filter {
+    padding: 8px !important;
+  }
+
+  html[data-theme="electric"] .smart-filter-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  html[data-theme="electric"] .smart-filter .field,
+  html[data-theme="electric"] .smart-filter .smart-filter-search {
+    flex: none !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  html[data-theme="electric"] .smart-filter .smart-filter-search {
+    grid-column: 1 / -1;
+  }
+
+  html[data-theme="electric"] .smart-filter-more {
+    position: static;
+    width: 100%;
+  }
+
+  html[data-theme="electric"] .smart-filter-toggle {
+    width: 100%;
+    justify-content: center;
+    font-size: 7.5px;
+  }
+
+  html[data-theme="electric"] .smart-filter-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    width: 100%;
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="electric"] .smart-filter-buttons {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  html[data-theme="electric"] .smart-filter-actions {
+    width: 100%;
+    margin-left: 0;
+    grid-column: 1 / -1;
+  }
+
+  html[data-theme="electric"] .smart-filter-actions .button {
+    flex: 1 1 auto;
+  }
+
+  html[data-theme="electric"] .list-head h1,
+  html[data-theme="electric"] .list-head h2,
+  html[data-theme="electric"] .list-head h3 {
+    font-size: 21px !important;
+  }
+}
+
+
+
+/* --- Broadcast center ----------------------------------------------------- */
+
+html[data-theme="electric"] .broadcast-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.88fr) minmax(0, 1.12fr);
+  gap: 12px;
+  align-items: start;
+}
+
+html[data-theme="electric"] .broadcast-compose,
+html[data-theme="electric"] .broadcast-history {
+  overflow: hidden;
+}
+
+html[data-theme="electric"] .broadcast-form {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+html[data-theme="electric"] .broadcast-form .field {
+  gap: 5px;
+}
+
+html[data-theme="electric"] .broadcast-form input,
+html[data-theme="electric"] .broadcast-form textarea {
+  width: 100%;
+  min-height: 34px;
+  border-radius: 7px;
+  font-size: 10.5px;
+}
+
+html[data-theme="electric"] .broadcast-form textarea {
+  min-height: 118px;
+  padding: 9px 10px !important;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+html[data-theme="electric"] .broadcast-targets {
+  display: grid;
+  gap: 7px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+html[data-theme="electric"] .broadcast-targets legend {
+  margin: 0 0 2px;
+  color: #385a78;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[data-theme="electric"] .broadcast-target {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border: 1px solid #d1e4f3;
+  border-radius: 8px;
+  background: rgba(248, 252, 255, 0.65);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+html[data-theme="electric"] .broadcast-target:hover {
+  border-color: #8fc8ec;
+  background: #f4fbff;
+}
+
+html[data-theme="electric"] .broadcast-target:has(input:checked) {
+  border-color: #28a8e0;
+  background: rgba(40, 168, 224, 0.09);
+  box-shadow: 0 0 0 3px rgba(40, 168, 224, 0.08);
+}
+
+html[data-theme="electric"] .broadcast-target input {
+  width: 14px !important;
+  height: 14px !important;
+  min-height: 14px !important;
+  margin: 3px 0 0;
+  flex: 0 0 auto;
+  accent-color: #0066b3;
+}
+
+html[data-theme="electric"] .broadcast-target span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+html[data-theme="electric"] .broadcast-target strong {
+  color: #071a33;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+html[data-theme="electric"] .broadcast-target small {
+  color: #4b6680;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+html[data-theme="electric"] .broadcast-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+html[data-theme="electric"] .broadcast-submit {
+  min-width: 118px;
+}
+
+html[data-theme="electric"] .broadcast-hint {
+  margin: 1px 0 0;
+  color: #6b8299;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  line-height: 1.5;
+}
+
+html[data-theme="electric"] .broadcast-unavailable {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  color: #4b6680;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+html[data-theme="electric"] .broadcast-unavailable strong {
+  color: #071a33;
+  font-size: 11px;
+}
+
+html[data-theme="electric"] .broadcast-unavailable p {
+  margin: 0;
+}
+
+html[data-theme="electric"] .broadcast-history .table-scroll {
+  max-height: 560px;
+}
+
+html[data-theme="electric"] .broadcast-table {
+  min-width: 760px;
+}
+
+html[data-theme="electric"] .broadcast-table th,
+html[data-theme="electric"] .broadcast-table td {
+  padding: 8px 10px !important;
+}
+
+html[data-theme="electric"] .broadcast-message-cell {
+  min-width: 190px;
+  max-width: 290px;
+}
+
+html[data-theme="electric"] .broadcast-message-cell strong {
+  display: block;
+  overflow: hidden;
+  color: #071a33;
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-theme="electric"] .broadcast-message-cell span {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 2px;
+  color: #4b6680;
+  font-size: 8.5px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+html[data-theme="electric"] .broadcast-empty {
+  padding: 18px 14px;
+  color: #4b6680;
+  font-size: 10px;
+}
+
+@media (max-width: 1100px) {
+  html[data-theme="electric"] .broadcast-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  html[data-theme="electric"] .broadcast-form {
+    padding: 10px;
+  }
+
+  html[data-theme="electric"] .broadcast-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  html[data-theme="electric"] .broadcast-form-actions .button {
+    width: 100%;
+  }
+}
+
+/* --- Dashboard live inquiry, ranking, speedometer ------------------------- */
+
+html[data-theme="electric"] .dash-live-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+html[data-theme="electric"] .dash-live-grid > * {
+  height: 100%;
+}
+
+html[data-theme="electric"] .dash-live-grid > .live-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-theme="electric"] .dash-live-grid > .live-panel .live-feed-summary {
+  margin-top: auto;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel {
+  overflow: hidden;
+  color: #dff6ff !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(0, 198, 255, 0.18), transparent 46%),
+    radial-gradient(90% 90% at 0% 100%, rgba(29, 111, 242, 0.16), transparent 55%),
+    linear-gradient(160deg, #081a33 0%, #0a203d 55%, #061326 100%) !important;
+  box-shadow:
+    0 26px 58px -26px rgba(2, 10, 24, 0.78),
+    inset 0 1px 0 rgba(186, 230, 253, 0.14),
+    0 0 34px rgba(0, 198, 255, 0.08) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  display: block !important;
+  height: 1px;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 198, 255, 0.82),
+    rgba(56, 189, 248, 0.34),
+    transparent
+  );
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel::after {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.55;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 34px 34px;
+  -webkit-mask-image: radial-gradient(110% 90% at 85% 0%, #000 10%, transparent 74%);
+  mask-image: radial-gradient(110% 90% at 85% 0%, #000 10%, transparent 74%);
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .panel-head {
+  border-bottom: 1px solid rgba(56, 189, 248, 0.16) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .panel-eyebrow {
+  color: #38bdf8 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.2em !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .panel-head h3 {
+  color: #f5fbff !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .panel-subtitle {
+  color: #8fb3d0 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 8.5px !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .panel-foot {
+  margin-top: 0.65rem;
+  color: #5f8ba3 !important;
+  font-family: var(--font-mono) !important;
+  font-size: 7.5px !important;
+  line-height: 1.5;
+}
+
+.live-panel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.34rem 0.62rem;
+  border: 1px solid rgba(52, 211, 153, 0.38);
+  border-radius: 999px;
+  color: #7cf0c6;
+  background: rgba(52, 211, 153, 0.09);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.live-panel-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  animation: dashboard-live-pulse 1.8s infinite;
+}
+
+@keyframes dashboard-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .live-feed {
+  margin-top: 0.55rem;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-list li {
+  grid-template-columns: 4.9rem minmax(0, 1fr) auto;
+  gap: 0.55rem;
+  padding: 0.62rem 0;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.12) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-list li:last-child {
+  border-bottom: 0 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-time {
+  display: grid;
+  gap: 0.1rem;
+  color: #79a6c7 !important;
+  font-family: var(--font-mono) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-time strong {
+  color: #dff6ff !important;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-time small {
+  color: #5f8ba3;
+  font-size: 6.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-copy strong {
+  color: #f4fbff !important;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-copy span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  color: #8fb3d0 !important;
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-copy b {
+  color: #d7edff;
+  font-weight: 600;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-copy em {
+  color: #4f7899;
+  font-style: normal;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-status {
+  min-height: 1.35rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-status.is-paid {
+  color: #7df0c5 !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  background: rgba(52, 211, 153, 0.11) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-status.is-unpaid {
+  color: #ffd166 !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+  background: rgba(251, 191, 36, 0.09) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .live-panel .feed-empty {
+  color: #8fb3d0 !important;
+  border-color: rgba(56, 189, 248, 0.2) !important;
+  background: rgba(8, 26, 51, 0.5);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.live-feed-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+}
+
+.live-feed-summary span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.25rem;
+  padding: 0.1rem 0.42rem;
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 999px;
+  color: #7da9c9;
+  background: rgba(56, 189, 248, 0.05);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.live-feed-summary span.is-paid {
+  color: #7df0c5;
+  border-color: rgba(52, 211, 153, 0.3);
+  background: rgba(52, 211, 153, 0.08);
+}
+
+.live-feed-summary span.is-unpaid {
+  color: #ffd166;
+  border-color: rgba(251, 191, 36, 0.28);
+  background: rgba(251, 191, 36, 0.07);
+}
+
+/* Ranking biller lengkap + medali 1-10 */
+
+html[data-theme="electric"] .dash-live-grid > .ranking-panel {
+  padding: 1.05rem 1.15rem 1rem !important;
+}
+
+.rank-medal {
+  position: relative;
+  display: grid;
+  width: 1.95rem;
+  height: 1.95rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  color: #10243d;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 5px 12px -6px rgba(6, 26, 51, 0.55);
+}
+
+.rank-medal::after {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  content: "";
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.rank-medal-1 {
+  background: linear-gradient(145deg, #ffe99a, #e8a400);
+}
+
+.rank-medal-2 {
+  background: linear-gradient(145deg, #f7fbff, #9fb3c8);
+}
+
+.rank-medal-3 {
+  background: linear-gradient(145deg, #ffd2a6, #b45309);
+}
+
+.rank-medal-4 {
+  background: linear-gradient(145deg, #c7ecff, #0284c7);
+}
+
+.rank-medal-5 {
+  background: linear-gradient(145deg, #b8f4ff, #0891b2);
+}
+
+.rank-medal-6 {
+  background: linear-gradient(145deg, #d5ddff, #4f46e5);
+}
+
+.rank-medal-7 {
+  background: linear-gradient(145deg, #c8f7d8, #059669);
+}
+
+.rank-medal-8 {
+  background: linear-gradient(145deg, #ffd3e7, #db2777);
+}
+
+.rank-medal-9 {
+  background: linear-gradient(145deg, #e4dbff, #7c3aed);
+}
+
+.rank-medal-10 {
+  background: linear-gradient(145deg, #ffedb3, #ca8a04);
+}
+
+.rank-medal-plain {
+  color: #4b6680;
+  background: #eef6fd;
+  box-shadow:
+    0 0 0 1px #d1e4f3,
+    0 3px 8px -5px rgba(6, 26, 51, 0.35);
+}
+
+.rank-medal-plain::after {
+  display: none;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0.55rem;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.42rem;
+  border: 1px solid #e1eef8;
+  border-radius: 999px;
+  color: #4b6680;
+  background: rgba(248, 252, 255, 0.8);
+  font-family: var(--font-mono);
+  font-size: 7px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-summary b {
+  color: #071a33;
+  font-weight: 700;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list-full {
+  max-height: 21.5rem;
+  padding: 0.1rem 0.25rem 0.1rem 0;
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+  scrollbar-color: #bcd8ed transparent;
+  scrollbar-width: thin;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list-full::-webkit-scrollbar {
+  width: 5px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list-full::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: #bcd8ed;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list li {
+  padding: 0.45rem 0.52rem;
+  border: 1px solid #e1eef8 !important;
+  background: rgba(248, 252, 255, 0.72) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list li:first-child {
+  border-color: rgba(232, 164, 0, 0.34) !important;
+  background:
+    linear-gradient(100deg, rgba(255, 210, 0, 0.09), transparent 55%),
+    rgba(248, 252, 255, 0.82) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-person strong {
+  color: #071a33 !important;
+  font-size: 10px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-person span,
+html[data-theme="electric"] .dashboard-tuester .ranking-person small {
+  color: #4b6680 !important;
+  font-size: 7.5px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-score strong {
+  color: #087556 !important;
+  font-size: 10.5px;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-score span,
+html[data-theme="electric"] .dashboard-tuester .ranking-score small {
+  color: #4b6680 !important;
+  font-size: 6.5px;
+}
+
+/* Speedometer event live inquiry */
+
+html[data-theme="electric"] .dash-live-grid > .speedometer-panel {
+  padding: 1.05rem 1.15rem 1rem !important;
+}
+
+.speedometer-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.55rem;
+  border: 1px solid rgba(14, 138, 95, 0.28);
+  border-radius: 999px;
+  color: #087556;
+  background: rgba(14, 138, 95, 0.07);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.speedometer-live i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #0e8a5f;
+  box-shadow: 0 0 0 0 rgba(14, 138, 95, 0.45);
+  animation: dashboard-live-pulse 1.8s infinite;
+}
+
+.speedometer-body {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 0.15rem;
+}
+
+.speedometer-gauge {
+  position: relative;
+  width: min(100%, 248px);
+  margin: -0.1rem auto 0;
+}
+
+.speedometer-gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.speedometer-value {
+  position: absolute;
+  bottom: 5%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  width: 100%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+}
+
+html[data-theme="electric"] .speedometer-value strong {
+  color: var(--speed-accent, #0066b3) !important;
+  font-family: var(--font);
+  font-size: 1.48rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedometer-value span {
+  color: #4b6680;
+  font-family: var(--font-mono);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.speedometer-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.speedometer-stat {
+  display: grid;
+  gap: 0.08rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #d1e4f3;
+  border-radius: 10px;
+  background: rgba(248, 252, 255, 0.86);
+}
+
+.speedometer-stat span {
+  color: #4b6680;
+  font-family: var(--font-mono);
+  font-size: 6.8px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html[data-theme="electric"] .speedometer-stat strong {
+  color: #071a33 !important;
+  font-size: 1.02rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedometer-stat small {
+  color: #4b6680;
+  font-size: 7px;
+}
+
+.speedometer-stat.is-paid {
+  border-color: rgba(14, 138, 95, 0.24);
+  background: rgba(14, 138, 95, 0.07);
+}
+
+html[data-theme="electric"] .speedometer-stat.is-paid strong {
+  color: #087556 !important;
+}
+
+.speedometer-stat.is-unpaid {
+  border-color: rgba(227, 30, 36, 0.2);
+  background: rgba(227, 30, 36, 0.05);
+}
+
+html[data-theme="electric"] .speedometer-stat.is-unpaid strong {
+  color: #b4232a !important;
+}
+
+.speedometer-event-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  padding: 0.42rem 0.55rem;
+  border: 1px dashed #cfe3f4;
+  border-radius: 9px;
+  color: #4b6680;
+  background: rgba(234, 246, 255, 0.52);
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+}
+
+.speedometer-event-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-right: auto;
+  color: #0066b3;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.speedometer-event-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #0066b3;
+  box-shadow: 0 0 7px rgba(0, 102, 179, 0.45);
+}
+
+html[data-theme="electric"] .speedometer-event-strip strong {
+  color: #071a33 !important;
+  font-weight: 700;
+}
+
+.speedometer-event-strip em {
+  color: #0066b3;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.speedometer-event-strip em small {
+  color: #4b6680;
+  font-weight: 500;
+}
+
+.speedometer-zone-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem 0.38rem;
+  margin: 0;
+  color: #4b6680;
+  font-family: var(--font-mono);
+  font-size: 6.8px;
+}
+
+.speedometer-zone-note > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.speedometer-zone-note b {
+  margin-left: auto;
+  color: #071a33;
+  font-weight: 700;
+}
+
+.speedometer-zone-note small {
+  flex-basis: 100%;
+  color: #4b6680;
+  font-size: 6.5px;
+}
+
+html[data-theme="electric"] .speedometer-panel .panel-foot {
+  margin-top: 0.65rem;
+}
+
+@media (max-width: 1320px) and (min-width: 1181px) {
+  html[data-theme="electric"] .dash-live-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html[data-theme="electric"] .dash-live-grid > .live-panel {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1180px) {
+  html[data-theme="electric"] .dash-live-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html[data-theme="electric"] .dashboard-tuester .ranking-list-full {
+    max-height: 24rem;
+  }
+}
+
+@media (max-width: 640px) {
+  html[data-theme="electric"] .dashboard-tuester .live-panel .feed-list li {
+    grid-template-columns: 4.35rem minmax(0, 1fr) auto;
+  }
+
+  html[data-theme="electric"] .dashboard-tuester .live-panel .feed-status {
+    grid-column: auto;
+    justify-self: end;
+    margin-top: 0;
+  }
+}
+
+/* ==========================================================================
+   Unified dark-glass card theme
+   Latar halaman tetap terang. Permukaan kartu memakai keluarga warna yang
+   sama dengan panel Live inquiry agar seluruh backoffice konsisten.
+   ========================================================================== */
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .list-toolbar,
+  .filter-bar,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi,
+  .dashboard-tuester .dash-card,
+  .empty-state,
+  .denied-card
+) {
+  --ink: #eaf7ff;
+  --ink-strong: #ffffff;
+  --muted: #9cc2dd;
+  --muted-soft: #7fa8c9;
+  --line: rgba(86, 180, 240, 0.18);
+  --line-strong: rgba(86, 180, 240, 0.32);
+  --surface: rgba(8, 26, 51, 0.55);
+  --surface-soft: rgba(10, 32, 61, 0.45);
+  --green: #5eead4;
+  --blue: #7dd3fc;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --violet: #c4b5fd;
+  color-scheme: dark;
+  color: var(--ink);
+  border: 1px solid rgba(56, 189, 248, 0.32) !important;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(0, 198, 255, 0.18), transparent 46%),
+    radial-gradient(90% 90% at 0% 100%, rgba(29, 111, 242, 0.16), transparent 55%),
+    linear-gradient(160deg, #081a33 0%, #0a203d 55%, #061326 100%) !important;
+  box-shadow:
+    0 22px 48px -24px rgba(2, 10, 24, 0.72),
+    inset 0 1px 0 rgba(186, 230, 253, 0.12),
+    0 0 28px rgba(0, 198, 255, 0.05) !important;
+  backdrop-filter: blur(16px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(140%) !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .smart-filter,
+  .dashboard-tuester .dash-card
+)::before {
+  position: absolute;
+  top: 0;
+  right: 18px;
+  left: 18px;
+  display: block !important;
+  width: auto !important;
+  height: 1px !important;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 198, 255, 0.72),
+    rgba(56, 189, 248, 0.28),
+    transparent
+  ) !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="electric"] .panel-head,
+html[data-theme="electric"] .dashboard-tuester .dash-card-head {
+  border-bottom-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+html[data-theme="electric"] .panel-head h2,
+html[data-theme="electric"] .panel-head h3,
+html[data-theme="electric"] .dash-card-head h3 {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .panel-subtitle,
+html[data-theme="electric"] .panel-sub,
+html[data-theme="electric"] .dash-card-head .panel-subtitle {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .panel-foot {
+  color: #7fa8c9 !important;
+}
+
+html[data-theme="electric"] .panel-eyebrow {
+  color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .filter-label {
+  color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .filter-note,
+html[data-theme="electric"] .filter-active-summary {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .filter-active-summary strong {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .list-toolbar,
+  .filter-bar,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi
+) :is(.field, .select-field, .filter-field) > span {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .list-toolbar,
+  .filter-bar,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi
+) :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+) {
+  color: #f4fbff !important;
+  border-color: rgba(110, 214, 255, 0.24) !important;
+  background: rgba(2, 13, 27, 0.58) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+  color-scheme: dark;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .list-toolbar,
+  .filter-bar,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi
+) :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea
+)::placeholder {
+  color: #6f95b5 !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .smart-filter,
+  .list-toolbar,
+  .filter-bar,
+  .dash-toolbar,
+  .kpi-card,
+  .dash-kpi
+) .button-ghost {
+  color: #dff6ff !important;
+  border-color: rgba(110, 214, 255, 0.26) !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .smart-filter,
+  .list-toolbar,
+  .filter-bar,
+  .dash-toolbar,
+  .kpi-card,
+  .dash-kpi
+) .button-ghost:hover {
+  color: #ffffff !important;
+  border-color: rgba(110, 214, 255, 0.5) !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi
+) a:not(.button):not(.page-link):not(.dash-card-action) {
+  color: #7dd3fc !important;
+}
+
+html[data-theme="electric"] option {
+  color: #eaf7ff !important;
+  background: #071f38 !important;
+}
+
+html[data-theme="electric"] :is(
+  .panel,
+  .kpi-card,
+  .money-card,
+  .list-toolbar,
+  .filter-bar,
+  .smart-filter,
+  .dash-toolbar,
+  .dash-kpi
+) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: #38bdf8 !important;
+}
+
+/* KPI + dashboard cards */
+
+html[data-theme="electric"] .kpi-label,
+html[data-theme="electric"] .kpi-note,
+html[data-theme="electric"] .dash-kpi-label,
+html[data-theme="electric"] .dash-kpi-note,
+html[data-theme="electric"] .dash-kpi-foot,
+html[data-theme="electric"] .dash-card-dots,
+html[data-theme="electric"] .dash-toolbar-meta {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .kpi-value,
+html[data-theme="electric"] .kpi-card .kpi-value,
+html[data-theme="electric"] .dash-kpi-value {
+  color: #f5fbff !important;
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.14) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-positive {
+  color: #7df0c5 !important;
+  border-color: rgba(52, 211, 153, 0.3) !important;
+  background: rgba(52, 211, 153, 0.12) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-negative {
+  color: #ff9aa2 !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+  background: rgba(248, 113, 113, 0.12) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-neutral {
+  color: #b7d5ea !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+html[data-theme="electric"] .dash-spark-blue { color: #38bdf8 !important; }
+html[data-theme="electric"] .dash-spark-amber { color: #fbbf24 !important; }
+html[data-theme="electric"] .dash-spark-green { color: #34d399 !important; }
+html[data-theme="electric"] .dash-spark-violet { color: #a78bfa !important; }
+
+html[data-theme="electric"] .dash-scope-pill {
+  color: #9fdcff !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  background: rgba(56, 189, 248, 0.09) !important;
+}
+
+html[data-theme="electric"] .dash-card-action {
+  color: #dff6ff !important;
+  border-color: rgba(110, 214, 255, 0.26) !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+}
+
+html[data-theme="electric"] .dash-card-action:hover {
+  color: #ffffff !important;
+  border-color: rgba(110, 214, 255, 0.52) !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+}
+
+html[data-theme="electric"] .dash-week-y,
+html[data-theme="electric"] .dash-week-label {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .dash-week-group.is-active .dash-week-label {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .dash-week-bars {
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  background: rgba(2, 13, 27, 0.34) !important;
+}
+
+html[data-theme="electric"] .dash-week-tooltip {
+  color: #eaf7ff !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  background: #0b2442 !important;
+  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.7) !important;
+}
+
+html[data-theme="electric"] .dash-week-tooltip span {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .dash-week-tooltip strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .dash-bar-billed {
+  border-top-color: #38bdf8 !important;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.68), rgba(56, 189, 248, 0.16)) !important;
+}
+
+html[data-theme="electric"] .dash-bar-paid {
+  border-top-color: #fbbf24 !important;
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.62), rgba(251, 191, 36, 0.14)) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-legend li {
+  color: #9cc2dd !important;
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  background: rgba(8, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-legend strong {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .legend-dot-primary {
+  background: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .legend-dot-amber {
+  background: #fbbf24 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole {
+  color: #eaf7ff !important;
+  border-color: rgba(56, 189, 248, 0.2) !important;
+  background: #081a33 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole span {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole strong {
+  color: #f5fbff !important;
+}
+
+/* Tables */
+
+html[data-theme="electric"] .data-table,
+html[data-theme="electric"] .billing-monitor,
+html[data-theme="electric"] .monitor-customer-table {
+  color: #dceeff !important;
+}
+
+html[data-theme="electric"] .data-table thead th,
+html[data-theme="electric"] .billing-monitor thead th,
+html[data-theme="electric"] .monitor-customer-table thead th {
+  color: #c9e9ff !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.2) !important;
+  background: rgba(4, 18, 34, 0.94) !important;
+}
+
+html[data-theme="electric"] .data-table tbody th,
+html[data-theme="electric"] .data-table tbody td,
+html[data-theme="electric"] .billing-monitor tbody td,
+html[data-theme="electric"] .monitor-customer-table tbody td {
+  color: #d9efff !important;
+  border-bottom-color: rgba(56, 189, 248, 0.1) !important;
+  background: rgba(8, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .data-table tbody tr:nth-child(even) td,
+html[data-theme="electric"] .billing-monitor tbody tr:nth-child(even) td,
+html[data-theme="electric"] .monitor-customer-table tbody tr:nth-child(even) td {
+  background: rgba(12, 37, 64, 0.55) !important;
+}
+
+html[data-theme="electric"] .data-table tbody tr:hover td,
+html[data-theme="electric"] .billing-monitor tbody tr:hover td,
+html[data-theme="electric"] .monitor-customer-table tbody tr:hover td {
+  background: rgba(18, 52, 86, 0.72) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-group td,
+html[data-theme="electric"] .directory-group td {
+  color: #dceeff !important;
+  border-color: rgba(56, 189, 248, 0.18) !important;
+  background:
+    linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(34, 211, 238, 0.03)),
+    rgba(4, 18, 34, 0.9) !important;
+}
+
+html[data-theme="electric"] .directory-group small {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .directory-subgroup td {
+  color: #7dd3fc !important;
+  border-color: rgba(56, 189, 248, 0.1) !important;
+  background: rgba(56, 189, 248, 0.06) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area td {
+  color: #d9efff !important;
+  border-color: rgba(56, 189, 248, 0.1) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area-subtotal td {
+  color: #eaf7ff !important;
+  border-color: rgba(56, 189, 248, 0.2) !important;
+  background: rgba(15, 47, 80, 0.78) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-subtotal td {
+  color: #f5fbff !important;
+  border-color: rgba(56, 189, 248, 0.24) !important;
+  background: rgba(11, 58, 106, 0.92) !important;
+}
+
+html[data-theme="electric"] .billing-monitor tfoot td,
+html[data-theme="electric"] .data-table tfoot th,
+html[data-theme="electric"] .data-table tfoot td,
+html[data-theme="electric"] tfoot th,
+html[data-theme="electric"] tfoot td {
+  color: #ffffff !important;
+  border-color: rgba(116, 183, 255, 0.35) !important;
+  background: #0b3a6a !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name strong,
+html[data-theme="electric"] .monitor-customer-name,
+html[data-theme="electric"] .cell-strong {
+  color: #f1f9ff !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name span,
+html[data-theme="electric"] .billing-monitor-group small,
+html[data-theme="electric"] .billing-area-count,
+html[data-theme="electric"] .billing-monitor-empty,
+html[data-theme="electric"] .monitor-customer-address,
+html[data-theme="electric"] .cell-sub,
+html[data-theme="electric"] .monitor-customer-table td.mono,
+html[data-theme="electric"] .empty-row {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .monitor-status {
+  color: #bfe6ff !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+}
+
+html[data-theme="electric"] .monitor-status.is-unpaid {
+  color: #ffd166 !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  background: rgba(251, 191, 36, 0.1) !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-negative,
+html[data-theme="electric"] .billing-monitor .is-negative * {
+  color: #ff9aa2 !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-good,
+html[data-theme="electric"] .billing-monitor .is-good * {
+  color: #7df0c5 !important;
+}
+
+html[data-theme="electric"] .billing-rank-0 { color: #7df0c5 !important; }
+html[data-theme="electric"] .billing-rank-1 { color: #7dd3fc !important; }
+html[data-theme="electric"] .billing-rank-2 { color: #ffd166 !important; }
+html[data-theme="electric"] .billing-rank-3 { color: #fdba74 !important; }
+html[data-theme="electric"] .billing-rank-4 { color: #ff9aa2 !important; }
+
+html[data-theme="electric"] .directory-summary,
+html[data-theme="electric"] .monitor-customer-summary {
+  color: #dceeff !important;
+  border-color: rgba(56, 189, 248, 0.18) !important;
+  background: rgba(8, 26, 51, 0.62) !important;
+}
+
+html[data-theme="electric"] .directory-summary-note,
+html[data-theme="electric"] .monitor-customer-summary-note,
+html[data-theme="electric"] .monitor-customer-empty,
+html[data-theme="electric"] .monitor-customer-loading,
+html[data-theme="electric"] .pagination-page,
+html[data-theme="electric"] .pagination-info {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .monitor-customer-empty strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .table-scroll,
+html[data-theme="electric"] .billing-monitor-scroll {
+  scrollbar-color: rgba(56, 189, 248, 0.35) rgba(2, 13, 27, 0.4);
+  scrollbar-width: thin;
+}
+
+/* Badges, links, pagination */
+
+html[data-theme="electric"] .badge,
+html[data-theme="electric"] .badge-blue {
+  color: #9fdcff !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+  background: rgba(56, 189, 248, 0.1) !important;
+}
+
+html[data-theme="electric"] .badge-green {
+  color: #7df0c5 !important;
+  border-color: rgba(52, 211, 153, 0.32) !important;
+  background: rgba(52, 211, 153, 0.11) !important;
+}
+
+html[data-theme="electric"] .badge-amber {
+  color: #ffd166 !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  background: rgba(251, 191, 36, 0.11) !important;
+}
+
+html[data-theme="electric"] .badge-red {
+  color: #ff9aa2 !important;
+  border-color: rgba(248, 113, 113, 0.32) !important;
+  background: rgba(248, 113, 113, 0.11) !important;
+}
+
+html[data-theme="electric"] .badge-muted {
+  color: #b7d5ea !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  background: rgba(148, 163, 184, 0.1) !important;
+}
+
+html[data-theme="electric"] .page-link {
+  color: #b7d5ea !important;
+  border-color: rgba(56, 189, 248, 0.2) !important;
+  background: rgba(8, 26, 51, 0.58) !important;
+}
+
+html[data-theme="electric"] .page-link.is-active {
+  color: #ffffff !important;
+  border-color: #38bdf8 !important;
+  background: #0066b3 !important;
+}
+
+html[data-theme="electric"] .smart-filter-toggle {
+  color: #dff6ff !important;
+  border-color: rgba(110, 214, 255, 0.26) !important;
+  background: rgba(255, 255, 255, 0.055) !important;
+}
+
+html[data-theme="electric"] .smart-filter-toggle:hover,
+html[data-theme="electric"] .smart-filter-more[open] .smart-filter-toggle {
+  color: #ffffff !important;
+  border-color: rgba(110, 214, 255, 0.52) !important;
+  background: rgba(56, 189, 248, 0.14) !important;
+}
+
+html[data-theme="electric"] .smart-filter-toggle svg {
+  color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .smart-filter-panel {
+  color: #eaf7ff !important;
+  border-color: rgba(56, 189, 248, 0.26) !important;
+  background: #081a33 !important;
+  box-shadow: 0 24px 52px -22px rgba(0, 0, 0, 0.72) !important;
+}
+
+html[data-theme="electric"] .smart-filter-panel-label {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .live-refresh {
+  color: #9cc2dd !important;
+}
+
+/* Empty / denied / alerts / misc inner surfaces */
+
+html[data-theme="electric"] .empty-state,
+html[data-theme="electric"] .denied-card {
+  color: #b7d5ea !important;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(0, 198, 255, 0.14), transparent 46%),
+    linear-gradient(160deg, #081a33 0%, #0a203d 55%, #061326 100%) !important;
+}
+
+html[data-theme="electric"] .panel .empty-state {
+  border-style: dashed !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="electric"] .alert-list li {
+  padding: 0.55rem 0.65rem;
+  color: #b7d5ea !important;
+  border: 1px solid rgba(56, 189, 248, 0.16) !important;
+  border-radius: 9px !important;
+  background: rgba(2, 13, 27, 0.38) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="electric"] .alert-list strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .metric-list dt {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .metric-list dd {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .json-details summary {
+  color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .json-block {
+  color: #d9efff !important;
+  border-color: rgba(56, 189, 248, 0.18) !important;
+  background: rgba(2, 13, 27, 0.48) !important;
+}
+
+html[data-theme="electric"] .form-note,
+html[data-theme="electric"] .report-inline-note {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .form-note strong {
+  color: #eaf7ff !important;
+}
+
+/* Broadcast center */
+
+html[data-theme="electric"] .broadcast-targets legend {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .broadcast-target {
+  border-color: rgba(56, 189, 248, 0.18) !important;
+  background: rgba(2, 13, 27, 0.42) !important;
+}
+
+html[data-theme="electric"] .broadcast-target:hover {
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  background: rgba(8, 34, 61, 0.62) !important;
+}
+
+html[data-theme="electric"] .broadcast-target:has(input:checked) {
+  border-color: #38bdf8 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1) !important;
+}
+
+html[data-theme="electric"] .broadcast-target strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .broadcast-target small {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .broadcast-target input {
+  accent-color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .broadcast-hint,
+html[data-theme="electric"] .broadcast-unavailable {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .broadcast-unavailable strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .broadcast-message-cell strong {
+  color: #f1f9ff !important;
+}
+
+html[data-theme="electric"] .broadcast-message-cell span {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .broadcast-empty,
+html[data-theme="electric"] .feed-empty {
+  color: #9cc2dd !important;
+}
+
+/* GPS detail panel */
+
+html[data-theme="electric"] .gps-alert-list li {
+  color: #ffd166 !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  background: rgba(251, 191, 36, 0.1) !important;
+}
+
+html[data-theme="electric"] .gps-map-link {
+  color: #7df0c5 !important;
+}
+
+html[data-theme="electric"] .gps-legend,
+html[data-theme="electric"] .gps-legend span {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .monitoring-page .billing-monitor-scroll {
+  border-top-color: rgba(56, 189, 248, 0.16) !important;
+}
+
+html[data-theme="electric"] .gps-trail-error {
+  color: #ff9aa2 !important;
+}
+
+html[data-theme="electric"] .gps-table tr.is-selected {
+  background: rgba(56, 189, 248, 0.1) !important;
+}
+
+/* Report tables and feature text follow the same card ink tokens. */
+
+html[data-theme="electric"] .feature-description,
+html[data-theme="electric"] .feature-source,
+html[data-theme="electric"] .feature-app-cell {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .feature-yes {
+  color: #7df0c5 !important;
+}
+
+html[data-theme="electric"] .feature-no {
+  color: #7fa8c9 !important;
+}
+
+html[data-theme="electric"] .report-warning {
+  color: #ffd166 !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  background: rgba(251, 191, 36, 0.1) !important;
+}
+
+/* Ranking + speedometer inner surfaces on the dark card */
+
+html[data-theme="electric"] .dashboard-tuester .ranking-summary span {
+  color: #9cc2dd !important;
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  background: rgba(8, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-summary b {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list li {
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  background: rgba(8, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-list li:first-child {
+  border-color: rgba(232, 164, 0, 0.36) !important;
+  background:
+    linear-gradient(100deg, rgba(255, 210, 0, 0.1), transparent 55%),
+    rgba(8, 26, 51, 0.68) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-person strong {
+  color: #f5fbff !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-person span,
+html[data-theme="electric"] .dashboard-tuester .ranking-person small {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-score strong {
+  color: #7df0c5 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .ranking-score span,
+html[data-theme="electric"] .dashboard-tuester .ranking-score small {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .speedometer-stat {
+  border-color: rgba(56, 189, 248, 0.16) !important;
+  background: rgba(8, 26, 51, 0.55) !important;
+}
+
+html[data-theme="electric"] .speedometer-stat span,
+html[data-theme="electric"] .speedometer-stat small {
+  color: #9cc2dd !important;
+}
+
+html[data-theme="electric"] .speedometer-stat.is-paid {
+  border-color: rgba(52, 211, 153, 0.26) !important;
+  background: rgba(52, 211, 153, 0.09) !important;
+}
+
+html[data-theme="electric"] .speedometer-stat.is-unpaid {
+  border-color: rgba(248, 113, 113, 0.24) !important;
+  background: rgba(248, 113, 113, 0.08) !important;
+}
+
+html[data-theme="electric"] .speedometer-event-strip {
+  color: #9cc2dd !important;
+  border-color: rgba(56, 189, 248, 0.22) !important;
+  background: rgba(2, 13, 27, 0.4) !important;
+}
+
+html[data-theme="electric"] .speedometer-event-strip strong {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .speedometer-event-strip em {
+  color: #38bdf8 !important;
+}
+
+html[data-theme="electric"] .speedometer-event-strip em small,
+html[data-theme="electric"] .speedometer-zone-note,
+html[data-theme="electric"] .speedometer-zone-note small,
+html[data-theme="electric"] .speedometer-value span {
+  color: #8fb3d0 !important;
+}
+
+html[data-theme="electric"] .speedometer-zone-note b {
+  color: #eaf7ff !important;
+}
+
+html[data-theme="electric"] .page-link.is-disabled {
+  color: #6f95b5 !important;
+  border-color: rgba(56, 189, 248, 0.14) !important;
+  background: rgba(8, 26, 51, 0.35) !important;
+  opacity: 0.75;
+}

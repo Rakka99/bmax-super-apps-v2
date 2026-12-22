@@ -1,0 +1,12 @@
+# BMAX Super Apps 1.0.0 - Release Artifacts Checksums
+
+## Debug Build
+**Artifact:** `app-debug.apk`
+**SHA256:** `F6A4A7BBC29160A1E40DB0B397A0F023DF5A986DCC345454166497EF1848DCDA`
+
+## Source Code Archive
+**Artifact:** `BMAX-SuperApps-1.0.0-production-source.zip`
+**SHA256:** `00C7DDB1E220547594EAED27CED9D351D81CA25DF06F786BFAF0CA8FDE359BE8`
+
+## Release Build & AAB
+**Note:** Release signing credentials unavailable. Release build and AAB were not generated.

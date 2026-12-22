@@ -1,0 +1,1210 @@
+/* ==========================================================================
+   BMAX Electric Blue Glass — satu tema production
+   Semua teks dipaksa memiliki kontras tinggi di atas glass biru muda.
+   ========================================================================== */
+
+html[data-theme="electric"] {
+  color-scheme: light;
+  --bg: #a9d4ff;
+  --bg-2: #8fc2ff;
+  --surface: rgba(220, 241, 255, 0.56);
+  --surface-soft: rgba(193, 226, 255, 0.44);
+  --ink: #0d2038;
+  --ink-strong: #071a33;
+  --muted: #355070;
+  --muted-soft: #355070;
+  --line: rgba(56, 115, 185, 0.24);
+  --line-strong: rgba(31, 86, 156, 0.34);
+  --green: #0b63d8;
+  --green-deep: #0b3a70;
+  --green-darkest: #061a33;
+  --lime: #37b6ff;
+  --lime-soft: rgba(206, 235, 255, 0.52);
+  --amber: #b45309;
+  --amber-soft: rgba(255, 226, 160, 0.58);
+  --blue: #1d6ff2;
+  --blue-soft: rgba(206, 235, 255, 0.5);
+  --violet: #7b5cf0;
+  --violet-soft: rgba(219, 223, 255, 0.5);
+  --red: #b4232a;
+  --red-soft: rgba(255, 205, 210, 0.55);
+  --shadow: 0 22px 54px -18px rgba(4, 44, 94, 0.48);
+  --radius: 18px;
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-bg: linear-gradient(145deg, rgba(224, 244, 255, 0.66), rgba(143, 194, 255, 0.48));
+  --topbar-bg: rgba(186, 222, 255, 0.78);
+  --primary-gradient: linear-gradient(135deg, #1d6ff2, #0b63d8 55%, #0b4fb8);
+  --primary-gradient-hover: linear-gradient(135deg, #2b82ff, #0b63d8 55%, #083f92);
+  --brand-gradient: linear-gradient(135deg, #6ed6ff, #1d6ff2 55%, #0b4fb8);
+  --sidebar-bg: linear-gradient(180deg, rgba(7, 29, 58, 0.94) 0%, rgba(6, 23, 46, 0.9) 58%, rgba(5, 20, 40, 0.92) 100%);
+  --sidebar-ink: #d7eaff;
+  --sidebar-muted: #9cbfe0;
+  --sidebar-active-bg: linear-gradient(90deg, rgba(29, 111, 242, 0.4), rgba(8, 169, 232, 0.16));
+  --sidebar-active-ink: #9ce5ff;
+  --sidebar-border: rgba(116, 183, 255, 0.26);
+  --sidebar-brand: #ffffff;
+  --hero-bg: radial-gradient(circle at 88% 10%, rgba(55, 182, 255, 0.42), transparent 23rem), linear-gradient(135deg, rgba(212, 238, 255, 0.72), rgba(132, 190, 255, 0.54));
+  --login-brand-bg: radial-gradient(circle at 20% 20%, rgba(55, 182, 255, 0.42), transparent 30rem), linear-gradient(145deg, #061a33, #0a2b55 60%, #0b3a70);
+  --trend-area: #1d6ff2;
+  --trend-line-1: #37b6ff;
+  --trend-line-1-end: #6ed6ff;
+  --trend-line-2: #1d6ff2;
+  --trend-line-2-end: #0b63d8;
+  --ok: #075c43;
+  --ok-soft: rgba(167, 243, 208, 0.45);
+  --warn: #7a4c00;
+  --warn-soft: rgba(255, 224, 160, 0.5);
+  --danger: #b4232a;
+  --danger-soft: rgba(255, 196, 202, 0.5);
+  --info: #0b4fb8;
+  --info-soft: rgba(190, 227, 255, 0.5);
+}
+
+html[data-theme="electric"] body {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 12% 6%, rgba(86, 195, 255, 0.58), transparent 34rem),
+    radial-gradient(circle at 88% 10%, rgba(29, 111, 242, 0.4), transparent 32rem),
+    radial-gradient(circle at 52% 100%, rgba(8, 169, 232, 0.36), transparent 36rem),
+    linear-gradient(135deg, #c8e7ff 0%, #a9d4ff 45%, #8fc2ff 100%);
+  background-attachment: fixed;
+}
+
+html[data-theme="electric"] .app-shell {
+  color: var(--ink) !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .workspace,
+html[data-theme="electric"] .content,
+html[data-theme="electric"] .dashboard-tuester,
+html[data-theme="electric"] .directory-page {
+  background: transparent !important;
+}
+
+html[data-theme="electric"] body::before,
+html[data-theme="electric"] body::after,
+html[data-theme="electric"] .app-shell::before,
+html[data-theme="electric"] .app-shell::after {
+  display: none !important;
+}
+
+/* --- Sidebar ------------------------------------------------------------- */
+
+html[data-theme="electric"] .sidebar,
+html[data-theme="electric"] .mobile-drawer {
+  color: var(--sidebar-ink) !important;
+  border-right-color: var(--sidebar-border) !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(8, 169, 232, 0.14), transparent 22rem),
+    linear-gradient(180deg, rgba(6, 29, 58, 0.985) 0%, rgba(5, 22, 44, 0.975) 58%, rgba(4, 18, 36, 0.98) 100%) !important;
+  box-shadow: 16px 0 46px -34px rgba(3, 24, 52, 0.55) !important;
+  backdrop-filter: blur(28px) saturate(140%) !important;
+}
+
+html[data-theme="electric"] .sidebar-brand {
+  border-bottom-color: var(--sidebar-border) !important;
+}
+
+html[data-theme="electric"] .brand-mark {
+  color: #ffffff !important;
+  background: var(--brand-gradient) !important;
+  box-shadow: 0 10px 24px -12px rgba(29, 111, 242, 0.8) !important;
+}
+
+/* Logo launcher Android + orbit di perimeter. Gambar tidak ikut berputar. */
+html[data-theme="electric"] .brand-mark-logo {
+  position: relative;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  overflow: visible;
+  border-radius: 0.9rem;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: brand-logo-halo 4.2s ease-in-out infinite;
+}
+
+html[data-theme="electric"] .brand-logo-img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 2.45rem;
+  height: 2.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.72rem;
+  object-fit: cover;
+}
+
+html[data-theme="electric"] .brand-logo-ring {
+  position: absolute;
+  z-index: 3;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+html[data-theme="electric"] .brand-logo-ring-track {
+  stroke: rgba(55, 182, 255, 0.38);
+  stroke-width: 1.2;
+}
+
+html[data-theme="electric"] .brand-logo-ring-orbit {
+  stroke: #ffd200;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 16 84;
+  filter: drop-shadow(0 0 3px rgba(255, 210, 0, 0.8));
+  animation: brand-logo-orbit 4.2s linear infinite;
+}
+
+@keyframes brand-logo-orbit {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes brand-logo-halo {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 3px rgba(55, 182, 255, 0.45));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(55, 182, 255, 0.8));
+  }
+}
+
+html[data-theme="electric"] .sidebar-brand .brand-name {
+  color: var(--sidebar-brand) !important;
+}
+
+html[data-theme="electric"] .sidebar-brand .brand-subtitle,
+html[data-theme="electric"] .sidebar-section-label,
+html[data-theme="electric"] .sidebar-label,
+html[data-theme="electric"] .sidebar-menu-empty {
+  color: var(--sidebar-muted) !important;
+}
+
+html[data-theme="electric"] .sidebar-search {
+  border-color: var(--sidebar-border) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-theme="electric"] .sidebar-search input,
+html[data-theme="electric"] .mobile-drawer .sidebar-search input {
+  color: var(--sidebar-ink) !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Browser memberi tombol clear bawaan untuk type=search; kita pakai satu
+   tombol custom agar tidak ada dua ikon silang di sisi kanan. */
+html[data-theme="electric"] .sidebar-search input[type="search"]::-webkit-search-cancel-button,
+html[data-theme="electric"] .sidebar-search input[type="search"]::-webkit-search-decoration,
+html[data-theme="electric"] .sidebar-search input[type="search"]::-webkit-search-results-button,
+html[data-theme="electric"] .sidebar-search input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+html[data-theme="electric"] .sidebar-search input::placeholder,
+html[data-theme="electric"] .mobile-drawer .sidebar-search input::placeholder {
+  color: var(--sidebar-muted) !important;
+}
+
+html[data-theme="electric"] .sidebar-search kbd {
+  color: var(--sidebar-muted) !important;
+  border-color: var(--sidebar-border) !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .sidebar-search-clear {
+  display: grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--sidebar-muted) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  font-size: 0.82rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+html[data-theme="electric"] .sidebar-search-clear:hover,
+html[data-theme="electric"] .sidebar-search-clear:focus-visible {
+  color: #061a33 !important;
+  background: #8fdcff !important;
+}
+
+html[data-theme="electric"] .sidebar-menu-empty {
+  margin: 0.7rem 0.35rem 0;
+  padding: 0.65rem 0.7rem;
+  border: 1px dashed var(--sidebar-border);
+  border-radius: 0.6rem;
+  color: var(--sidebar-muted) !important;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="electric"] .brand-mark-logo,
+  html[data-theme="electric"] .brand-logo-ring-orbit {
+    animation: none;
+  }
+}
+
+html[data-theme="electric"] .sidebar-nav-link,
+html[data-theme="electric"] .nav-link {
+  color: #b6cee4 !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link:hover,
+html[data-theme="electric"] .nav-link:hover,
+html[data-theme="electric"] .sidebar-nav-link.is-active,
+html[data-theme="electric"] .nav-link.is-active {
+  color: var(--sidebar-active-ink) !important;
+  border-color: var(--sidebar-border) !important;
+  background: var(--sidebar-active-bg) !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-icon,
+html[data-theme="electric"] .nav-dot {
+  color: #93b4d4 !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-link.is-active .sidebar-nav-icon {
+  color: var(--sidebar-active-ink) !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-active-dot,
+html[data-theme="electric"] .status-dot {
+  background: #47e6b1 !important;
+  box-shadow: 0 0 0 3px rgba(71, 230, 177, 0.16) !important;
+}
+
+html[data-theme="electric"] .sidebar-nav-plus {
+  color: var(--sidebar-muted) !important;
+}
+
+html[data-theme="electric"] .sidebar-plan {
+  border-color: var(--sidebar-border) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-head,
+html[data-theme="electric"] .sidebar-plan-meta {
+  color: var(--sidebar-muted) !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-title {
+  color: var(--sidebar-ink) !important;
+}
+
+html[data-theme="electric"] .sidebar-plan-badge {
+  color: #061a33 !important;
+  background: #8fdcff !important;
+}
+
+html[data-theme="electric"] .sidebar-foot {
+  color: var(--sidebar-muted) !important;
+  border-top-color: var(--sidebar-border) !important;
+}
+
+html[data-theme="electric"] .mobile-drawer-close {
+  color: var(--sidebar-ink) !important;
+  border-color: var(--sidebar-border) !important;
+  background: var(--sidebar-active-bg) !important;
+}
+
+/* --- Topbar -------------------------------------------------------------- */
+
+html[data-theme="electric"] .topbar {
+  border-bottom-color: var(--glass-border) !important;
+  background: var(--topbar-bg) !important;
+  box-shadow: 0 16px 40px -30px rgba(4, 44, 94, 0.5) !important;
+  backdrop-filter: blur(22px) saturate(150%);
+}
+
+html[data-theme="electric"] .topbar-eyebrow {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .topbar-title {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .topbar-subtitle,
+html[data-theme="electric"] .account-copy span {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .account-copy strong {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .account,
+html[data-theme="electric"] .topbar-icon,
+html[data-theme="electric"] .topbar-live-pill {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(220, 240, 255, 0.52) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+html[data-theme="electric"] .topbar-live-pill {
+  color: var(--ok) !important;
+  background: var(--ok-soft) !important;
+}
+
+html[data-theme="electric"] .account-avatar {
+  color: #ffffff !important;
+  background: var(--primary-gradient) !important;
+}
+
+/* --- Global text & surfaces --------------------------------------------- */
+
+html[data-theme="electric"] .content,
+html[data-theme="electric"] .workspace {
+  color: var(--ink);
+}
+
+html[data-theme="electric"] h1,
+html[data-theme="electric"] h2,
+html[data-theme="electric"] h3,
+html[data-theme="electric"] h4,
+html[data-theme="electric"] strong,
+html[data-theme="electric"] .cell-strong {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] p,
+html[data-theme="electric"] li,
+html[data-theme="electric"] dt,
+html[data-theme="electric"] dd,
+html[data-theme="electric"] label,
+html[data-theme="electric"] td,
+html[data-theme="electric"] th {
+  border-color: var(--line);
+}
+
+html[data-theme="electric"] .muted,
+html[data-theme="electric"] .panel-subtitle,
+html[data-theme="electric"] .kpi-label,
+html[data-theme="electric"] .kpi-note,
+html[data-theme="electric"] .cell-sub,
+html[data-theme="electric"] .cell-muted,
+html[data-theme="electric"] .page-foot,
+html[data-theme="electric"] .hero-source,
+html[data-theme="electric"] .hero-date {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .panel,
+html[data-theme="electric"] .kpi-card,
+html[data-theme="electric"] .money-card,
+html[data-theme="electric"] .list-toolbar,
+html[data-theme="electric"] .filter-bar,
+html[data-theme="electric"] .empty-state,
+html[data-theme="electric"] .denied-card,
+html[data-theme="electric"] .scope-chip,
+html[data-theme="electric"] .feature-card,
+html[data-theme="electric"] .alert-list li,
+html[data-theme="electric"] .dash-kpi,
+html[data-theme="electric"] .dashboard-tuester .dash-card,
+html[data-theme="electric"] .dash-toolbar,
+html[data-theme="electric"] .dash-week-tooltip,
+html[data-theme="electric"] .dashboard-tuester .donut-hole,
+html[data-theme="electric"] .dashboard-tuester .donut-legend li,
+html[data-theme="electric"] .dash-card-action {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-bg) !important;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .panel-head,
+html[data-theme="electric"] .list-head {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="electric"] .page-hero {
+  border-color: var(--glass-border) !important;
+  color: var(--ink) !important;
+  background: var(--hero-bg) !important;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .page-hero h1,
+html[data-theme="electric"] .page-hero h2,
+html[data-theme="electric"] .page-hero h3,
+html[data-theme="electric"] .page-hero strong {
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="electric"] .page-hero p,
+html[data-theme="electric"] .page-hero .hero-date,
+html[data-theme="electric"] .page-hero .hero-source,
+html[data-theme="electric"] .page-hero .muted {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .page-hero .eyebrow {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .eyebrow {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .live-pill {
+  color: var(--ok) !important;
+  border-color: #b8edda !important;
+  background: var(--ok-soft) !important;
+}
+
+/* --- KPI & cards --------------------------------------------------------- */
+
+html[data-theme="electric"] .kpi-value,
+html[data-theme="electric"] .dash-kpi-value,
+html[data-theme="electric"] .kpi-card .kpi-value,
+html[data-theme="electric"] .dashboard-kpi-value {
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="electric"] .kpi-label,
+html[data-theme="electric"] .kpi-note,
+html[data-theme="electric"] .dash-kpi-label,
+html[data-theme="electric"] .dash-kpi-note {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .kpi-value-money {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .dash-kpi-value {
+  white-space: nowrap;
+  font-size: clamp(1.25rem, 1.65vw, 1.6rem) !important;
+}
+
+html[data-theme="electric"] .dash-spark {
+  width: 4.6rem;
+  min-width: 3.2rem;
+  flex-shrink: 1;
+}
+
+html[data-theme="electric"] .dash-kpi,
+html[data-theme="electric"] .dash-panel,
+html[data-theme="electric"] .dash-card {
+  border-color: var(--line) !important;
+  background: var(--glass-bg) !important;
+}
+
+html[data-theme="electric"] .dash-kpi-label,
+html[data-theme="electric"] .dash-card-dots,
+html[data-theme="electric"] .dash-kpi-foot {
+  color: var(--muted) !important;
+}
+
+/* --- Forms & buttons ----------------------------------------------------- */
+
+html[data-theme="electric"] input,
+html[data-theme="electric"] select,
+html[data-theme="electric"] textarea {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(210, 236, 255, 0.66) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+html[data-theme="electric"] input::placeholder,
+html[data-theme="electric"] textarea::placeholder {
+  color: #4f6680 !important;
+}
+
+html[data-theme="electric"] .button-primary {
+  color: #ffffff !important;
+  background: var(--primary-gradient) !important;
+  box-shadow: 0 10px 24px -14px rgba(29, 111, 242, 0.8) !important;
+}
+
+html[data-theme="electric"] .button-ghost {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(220, 240, 255, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+html[data-theme="electric"] .dash-toolbar-meta,
+html[data-theme="electric"] .dash-week-y,
+html[data-theme="electric"] .dash-week-label,
+html[data-theme="electric"] .dash-status-group-label,
+html[data-theme="electric"] .dash-week-tooltip span,
+html[data-theme="electric"] .dashboard-tuester .donut-hole span,
+html[data-theme="electric"] .dashboard-tuester .donut-legend em {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .dash-week-group.is-active .dash-week-label {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .dash-scope-pill {
+  color: #0b4fb8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(206, 235, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .dash-week-group.is-active .dash-week-bars {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  background: rgba(183, 220, 255, 0.42) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-positive {
+  color: #075c43 !important;
+  border-color: rgba(7, 122, 87, 0.24) !important;
+  background: rgba(167, 243, 208, 0.45) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-negative {
+  color: #9f1d24 !important;
+  border-color: rgba(180, 35, 42, 0.24) !important;
+  background: rgba(255, 196, 202, 0.45) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .kpi-delta-neutral {
+  color: #355070 !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(206, 235, 255, 0.45) !important;
+}
+
+html[data-theme="electric"] .mobile-menu-button {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(220, 240, 255, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+html[data-theme="electric"] .dash-status-avatar.is-top,
+html[data-theme="electric"] .dash-tracker-avatar {
+  color: #0b4fb8 !important;
+  background: rgba(190, 227, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .dash-status-avatar.is-warn {
+  color: #7a4c00 !important;
+  background: rgba(255, 224, 160, 0.5) !important;
+}
+
+html[data-theme="electric"] .dash-status-pill.is-active {
+  color: #075c43 !important;
+  background: rgba(167, 243, 208, 0.45) !important;
+}
+
+html[data-theme="electric"] .dash-status-pill.is-warn {
+  color: #7a4c00 !important;
+  background: rgba(255, 224, 160, 0.5) !important;
+}
+
+html[data-theme="electric"] .dash-tracker-active {
+  border-color: var(--glass-border) !important;
+  background: rgba(203, 232, 255, 0.4) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+html[data-theme="electric"] .dash-tracker-label,
+html[data-theme="electric"] .dash-tracker-btn {
+  color: #0b4fb8 !important;
+  background: rgba(190, 227, 255, 0.52) !important;
+}
+
+html[data-theme="electric"] .dash-top-callout {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-bg) !important;
+  box-shadow: var(--shadow) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .monthly-detail-panel {
+  background: var(--glass-bg) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester
+  .monthly-detail-panel
+  > .panel-head {
+  border-color: var(--glass-border) !important;
+  background: rgba(203, 232, 255, 0.42) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .dash-card-head {
+  border-color: var(--line) !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester .donut-hole {
+  border-color: var(--glass-border) !important;
+}
+
+html[data-theme="electric"] .dash-status-row span,
+html[data-theme="electric"] .dash-tracker-row span,
+html[data-theme="electric"] .dash-tracker-caption,
+html[data-theme="electric"] .dash-tracker-list-head,
+html[data-theme="electric"] .dash-top-callout span,
+html[data-theme="electric"] .dash-top-labels,
+html[data-theme="electric"] .dash-top-legend,
+html[data-theme="electric"] .dashboard-tuester .page-foot {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .dash-card-action:hover {
+  color: #0b4fb8 !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(190, 227, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .report-tab {
+  color: #355070 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+}
+
+html[data-theme="electric"] .report-tab.is-active {
+  color: #ffffff !important;
+  border-color: transparent !important;
+  background: var(--primary-gradient) !important;
+  box-shadow: 0 10px 24px -14px rgba(29, 111, 242, 0.8) !important;
+}
+
+html[data-theme="electric"] a,
+html[data-theme="electric"] .dash-card-action,
+html[data-theme="electric"] .feature-link,
+html[data-theme="electric"] .dash-tracker-list-head a {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .feature-yes {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .feature-source,
+html[data-theme="electric"] .feature-no {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .dashboard-tuester em {
+  color: var(--muted) !important;
+  font-style: normal;
+}
+
+html[data-theme="electric"] .badge-green {
+  color: #075c43 !important;
+  background: rgba(167, 243, 208, 0.45) !important;
+}
+
+html[data-theme="electric"] .badge-amber {
+  color: #7a4c00 !important;
+  background: rgba(255, 224, 160, 0.5) !important;
+}
+
+html[data-theme="electric"] .badge-red {
+  color: #8f1d23 !important;
+  background: rgba(255, 196, 202, 0.5) !important;
+}
+
+html[data-theme="electric"] .badge-blue {
+  color: #0b4fb8 !important;
+  background: rgba(190, 227, 255, 0.55) !important;
+}
+
+html[data-theme="electric"] .badge-muted {
+  color: #355070 !important;
+  background: rgba(207, 229, 250, 0.5) !important;
+}
+
+/* --- Data tables --------------------------------------------------------- */
+
+html[data-theme="electric"] .data-table,
+html[data-theme="electric"] .billing-monitor {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .data-table thead th,
+html[data-theme="electric"] .billing-monitor thead th {
+  color: #071a33 !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  background: rgba(116, 176, 245, 0.62) !important;
+  backdrop-filter: blur(14px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .data-table tbody td,
+html[data-theme="electric"] .billing-monitor tbody td {
+  color: #122c48 !important;
+  border-color: rgba(56, 115, 185, 0.2) !important;
+  background: rgba(226, 244, 255, 0.28);
+}
+
+html[data-theme="electric"] .data-table tbody tr:nth-child(even) td,
+html[data-theme="electric"] .billing-monitor tbody tr:nth-child(even) td {
+  background: rgba(198, 229, 255, 0.28);
+}
+
+html[data-theme="electric"] .data-table tbody tr:hover td,
+html[data-theme="electric"] .billing-monitor tbody tr:hover td {
+  background: rgba(171, 215, 255, 0.52) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name strong {
+  color: #0b2a4a !important;
+}
+
+html[data-theme="electric"] .billing-monitor-name span,
+html[data-theme="electric"] .billing-monitor-group small,
+html[data-theme="electric"] .billing-area-count,
+html[data-theme="electric"] .billing-monitor-empty {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .billing-monitor-group td {
+  color: #0b2a4a !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  background: rgba(122, 178, 245, 0.38) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area td {
+  color: #1c3d5e !important;
+  border-color: rgba(56, 115, 185, 0.18) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-area-subtotal td {
+  color: #0b2b4b !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  background: rgba(178, 215, 255, 0.38) !important;
+}
+
+html[data-theme="electric"] .billing-monitor-subtotal td {
+  color: #0b2b4b !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  background: rgba(132, 186, 248, 0.42) !important;
+}
+
+html[data-theme="electric"] .billing-monitor tfoot td {
+  color: #ffffff !important;
+  border-color: rgba(116, 183, 255, 0.55) !important;
+  background: linear-gradient(135deg, rgba(7, 58, 112, 0.94), rgba(5, 42, 84, 0.92)) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-negative {
+  color: #b4232a !important;
+}
+
+html[data-theme="electric"] .billing-monitor .is-good {
+  color: #0b7a57 !important;
+}
+
+html[data-theme="electric"] .billing-rank-0 {
+  color: #075c43 !important;
+}
+
+html[data-theme="electric"] .billing-rank-1 {
+  color: #0b4fb8 !important;
+}
+
+html[data-theme="electric"] .billing-rank-2 {
+  color: #7a4c00 !important;
+}
+
+html[data-theme="electric"] .billing-rank-3 {
+  color: #7a3a00 !important;
+}
+
+html[data-theme="electric"] .billing-rank-4 {
+  color: #9f1d24 !important;
+}
+
+/* --- Monitoring customer directory --------------------------------------- */
+
+html[data-theme="electric"] .monitor-customer-table {
+  font-size: 0.74rem !important;
+  line-height: 1.4;
+}
+
+html[data-theme="electric"] .monitor-customer-summary {
+  font-size: 0.7rem !important;
+}
+
+html[data-theme="electric"] .monitor-customer-summary-note {
+  font-size: 0.66rem !important;
+}
+
+html[data-theme="electric"] .monitor-customer-sentinel {
+  font-size: 0.68rem !important;
+}
+
+html[data-theme="electric"] .monitor-customer-table thead th {
+  color: #071a33 !important;
+  border-color: rgba(255, 255, 255, 0.52) !important;
+  background: rgba(116, 176, 245, 0.62) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+html[data-theme="electric"] .monitor-customer-table tbody td {
+  color: #122c48 !important;
+  border-color: rgba(56, 115, 185, 0.2) !important;
+  background: rgba(226, 244, 255, 0.28);
+  font-size: 0.74rem !important;
+}
+
+html[data-theme="electric"]
+  .monitor-customer-table
+  tbody
+  tr:nth-child(even)
+  td {
+  background: rgba(198, 229, 255, 0.28);
+}
+
+html[data-theme="electric"] .monitor-customer-table tbody tr:hover td {
+  background: rgba(171, 215, 255, 0.52) !important;
+}
+
+html[data-theme="electric"] .monitor-customer-table td.mono {
+  color: #355070 !important;
+  font-size: 0.7rem !important;
+}
+
+html[data-theme="electric"] .monitor-customer-name {
+  color: #071a33 !important;
+}
+
+html[data-theme="electric"] .monitor-customer-address {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .monitor-status {
+  color: #355070 !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(206, 235, 255, 0.45) !important;
+  font-size: 0.6rem !important;
+}
+
+html[data-theme="electric"] .monitor-status.is-unpaid {
+  color: #7a4c00 !important;
+  border-color: rgba(180, 83, 9, 0.3) !important;
+  background: rgba(255, 224, 160, 0.55) !important;
+}
+
+html[data-theme="electric"] .monitor-customer-sentinel {
+  color: #355070 !important;
+}
+
+/* --- Directory lists, filter labels, pagination -------------------------- */
+
+html[data-theme="electric"] .field > span,
+html[data-theme="electric"] .select-field > span,
+html[data-theme="electric"] .filter-field > span {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .directory-summary,
+html[data-theme="electric"] .monitor-customer-summary {
+  color: #0d2038 !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(203, 232, 255, 0.42) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+html[data-theme="electric"] .monitor-customer-summary span:first-child,
+html[data-theme="electric"] .directory-summary span:first-child {
+  color: #0d2038 !important;
+}
+
+html[data-theme="electric"] .directory-summary-note,
+html[data-theme="electric"] .monitor-customer-summary-note {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .monitor-customer-empty,
+html[data-theme="electric"] .monitor-customer-loading {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .monitor-customer-empty strong {
+  color: #0d2038 !important;
+}
+
+html[data-theme="electric"] .monitor-customer-empty p {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .pagination-page {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .page-link.is-disabled {
+  color: #355070 !important;
+  opacity: 0.78;
+}
+
+/* --- Login --------------------------------------------------------------- */
+
+html[data-theme="electric"] .login-page {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(86, 195, 255, 0.58), transparent 30rem),
+    radial-gradient(circle at 82% 10%, rgba(29, 111, 242, 0.4), transparent 26rem),
+    linear-gradient(135deg, #c8e7ff, #a9d4ff 52%, #8fc2ff) !important;
+}
+
+html[data-theme="electric"] .login-form-panel {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(86, 195, 255, 0.4), transparent 28rem),
+    linear-gradient(135deg, rgba(229, 246, 255, 0.58), rgba(143, 194, 255, 0.42)) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .login-brand-panel {
+  background: var(--login-brand-bg) !important;
+}
+
+html[data-theme="electric"] .login-card {
+  border-color: var(--glass-border) !important;
+  background: var(--glass-bg) !important;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .login-card-heading h2 {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .login-card-heading > p:last-child,
+html[data-theme="electric"] .login-note,
+html[data-theme="electric"] .login-footer {
+  color: var(--muted) !important;
+}
+
+/* --- Page/list hero (PageHeader) ---------------------------------------- */
+
+html[data-theme="electric"] .list-head {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background:
+    radial-gradient(circle at 88% 10%, rgba(86, 195, 255, 0.44), transparent 23rem),
+    linear-gradient(135deg, rgba(219, 241, 255, 0.7), rgba(151, 201, 255, 0.48)) !important;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+}
+
+html[data-theme="electric"] .list-head h1,
+html[data-theme="electric"] .list-head h2,
+html[data-theme="electric"] .list-head h3 {
+  color: var(--ink) !important;
+  text-shadow: none !important;
+}
+
+html[data-theme="electric"] .list-head p {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .list-head .eyebrow {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .list-count span {
+  color: var(--muted) !important;
+}
+
+html[data-theme="electric"] .list-count strong {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .filter-active-summary {
+  color: #355070 !important;
+  font-weight: 600;
+}
+
+html[data-theme="electric"] .filter-active-summary strong {
+  color: var(--ink) !important;
+}
+
+html[data-theme="electric"] .filter-label {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .filter-note {
+  color: #355070 !important;
+}
+
+html[data-theme="electric"] .data-table tfoot th,
+html[data-theme="electric"] .data-table tfoot td,
+html[data-theme="electric"] .billing-monitor tfoot th,
+html[data-theme="electric"] .billing-monitor tfoot td,
+html[data-theme="electric"] tfoot th,
+html[data-theme="electric"] tfoot td {
+  color: #ffffff !important;
+  border-color: rgba(116, 183, 255, 0.55) !important;
+  background: linear-gradient(135deg, rgba(7, 58, 112, 0.94), rgba(5, 42, 84, 0.92)) !important;
+  backdrop-filter: blur(16px) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Login brand panel --------------------------------------------------- */
+
+html[data-theme="electric"] .login-brand-panel .login-intro h1 {
+  color: #f4fbff !important;
+  text-shadow: 0 10px 40px rgba(4, 22, 45, 0.35) !important;
+}
+
+html[data-theme="electric"] .login-intro > p:last-child {
+  color: #cfe8ff !important;
+}
+
+html[data-theme="electric"] .login-brand-panel .eyebrow {
+  color: #8fdcff !important;
+}
+
+html[data-theme="electric"] .login-heading-accent {
+  color: #6ed6ff !important;
+}
+
+html[data-theme="electric"] .login-features > div {
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+}
+
+html[data-theme="electric"] .login-features p {
+  color: #dcefff !important;
+}
+
+html[data-theme="electric"] .login-features .feature-number {
+  color: #8fdcff !important;
+}
+
+html[data-theme="electric"] .login-brand-panel .brand-name {
+  color: #f4fbff !important;
+}
+
+html[data-theme="electric"] .login-brand-panel .brand-subtitle {
+  color: #b9d8f2 !important;
+}
+
+/* --- Map glass tint & controls ------------------------------------------ */
+
+html[data-theme="electric"] .gps-map {
+  position: relative !important;
+  border-color: var(--glass-border) !important;
+  background: #93c5fd !important;
+}
+
+html[data-theme="electric"] .gps-map::after {
+  position: absolute;
+  z-index: 450;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+  background:
+    radial-gradient(circle at 16% 12%, rgba(86, 195, 255, 0.2), transparent 24rem),
+    linear-gradient(135deg, rgba(86, 195, 255, 0.14), rgba(29, 111, 242, 0.08));
+}
+
+html[data-theme="electric"] option {
+  color: var(--ink);
+  background: #d2ecff;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-bar a {
+  color: var(--ink) !important;
+  border-color: var(--glass-border) !important;
+  background: rgba(210, 236, 255, 0.9) !important;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-bar a:hover {
+  color: #084a9e !important;
+  background: rgba(190, 226, 255, 0.95) !important;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-control-attribution {
+  color: #355070 !important;
+  background: rgba(210, 236, 255, 0.82) !important;
+}
+
+html[data-theme="electric"] .gps-map .leaflet-control-attribution a {
+  color: #084a9e !important;
+}
+
+html[data-theme="electric"] .leaflet-popup-content-wrapper,
+html[data-theme="electric"] .leaflet-popup-tip {
+  color: var(--ink) !important;
+  background: rgba(210, 236, 255, 0.94) !important;
+}
+
+/* --- Mobile filter layout ------------------------------------------------ */
+
+@media (max-width: 720px) {
+  html[data-theme="electric"] .filter-bar {
+    align-items: stretch;
+  }
+
+  html[data-theme="electric"] .filter-copy {
+    margin-right: 0;
+  }
+
+  html[data-theme="electric"] .monitor-filter-form,
+  html[data-theme="electric"] .report-filter-form,
+  html[data-theme="electric"] .filter-form {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  html[data-theme="electric"] .filter-field,
+  html[data-theme="electric"] .select-field,
+  html[data-theme="electric"] .monitor-wilayah-field {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+
+  html[data-theme="electric"] .filter-bar .button {
+    flex: 1 1 auto;
+  }
+}
+
+/* --- Count animation ----------------------------------------------------- */
+
+@keyframes electric-count-glow {
+  from {
+    text-shadow: 0 0 16px rgba(55, 182, 255, 0.55);
+  }
+  to {
+    text-shadow: none;
+  }
+}
+
+html[data-theme="electric"] [data-countup].is-counting {
+  animation: electric-count-glow 900ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="electric"] [data-countup].is-counting {
+    animation: none;
+  }
+}

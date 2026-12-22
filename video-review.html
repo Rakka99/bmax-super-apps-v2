@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Video Review</title>
+  <style>
+    html, body { margin: 0; background: #111; color: #fff; font: 14px system-ui; }
+    #wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; }
+    video { width: min(100vw, 1100px); max-height: 78vh; background: #000; }
+    #bar { display: flex; gap: 8px; align-items: center; }
+    input[type=range] { width: 420px; }
+    button { padding: 6px 10px; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <video id="v" src="video-reference.mp4" controls preload="auto"></video>
+  <div id="bar">
+    <button id="back">-1s</button>
+    <input id="seek" type="range" min="0" max="100" step="0.1" value="0">
+    <button id="fwd">+1s</button>
+    <span id="time">0.00</span>
+  </div>
+</div>
+<script>
+const v = document.getElementById('v');
+const seek = document.getElementById('seek');
+const time = document.getElementById('time');
+const setTime = (t) => {
+  v.currentTime = Math.max(0, Math.min(v.duration || 0, Number(t) || 0));
+};
+v.addEventListener('loadedmetadata', () => {
+  seek.max = String(v.duration || 0);
+  window.__videoDuration = v.duration;
+});
+v.addEventListener('timeupdate', () => {
+  seek.value = String(v.currentTime);
+  time.textContent = Number(v.currentTime).toFixed(2) + ' / ' + Number(v.duration || 0).toFixed(2);
+});
+document.getElementById('back').onclick = () => setTime(v.currentTime - 1);
+document.getElementById('fwd').onclick = () => setTime(v.currentTime + 1);
+seek.oninput = () => setTime(seek.value);
+window.__seek = (t) => new Promise((resolve) => {
+  const done = () => { v.removeEventListener('seeked', done); resolve(v.currentTime); };
+  v.addEventListener('seeked', done);
+  setTime(t);
+  if (Math.abs(v.currentTime - t) < 0.01) setTimeout(done, 250);
+});
+window.__pause = () => v.pause();
+</script>
+</body>
+</html>

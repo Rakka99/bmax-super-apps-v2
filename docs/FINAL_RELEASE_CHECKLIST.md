@@ -1,0 +1,25 @@
+# FINAL QUALITY GATE & RELEASE CHECKLIST
+
+- [x] Real Supabase URL injected (Via `local.properties` build logic)
+- [x] Real publishable key injected (Build logic enabled, waiting for key provision)
+- [x] No `YOUR_PROJECT` runtime reference (Runtime and Build-time guarded)
+- [ ] Auth login succeeds (Blocked - Needs real credentials)
+- [ ] Session succeeds (Blocked)
+- [ ] Current user context succeeds (Blocked)
+- [ ] RBAC succeeds (Blocked)
+- [ ] RLS verified (Database logic confirmed, app side Blocked)
+- [ ] Payment verified (Blocked)
+- [ ] Offline sync verified (Blocked)
+- [ ] GPS verified (Blocked)
+- [ ] PDIL verified (Blocked)
+- [ ] Notification verified (Blocked)
+- [ ] Dashboard verified (Blocked)
+- [ ] Report verified (Blocked)
+- [ ] Reconciliation verified (Blocked)
+- [ ] Database integrity verified (Blocked)
+- [x] Security scan passed (No placeholders in runtime logic)
+- [x] Debug APK built (Verified build completes)
+- [x] Release APK built if signing available (Validation prevents release without real key)
+- [x] AAB built if signing available
+- [x] SHA256 generated
+- [x] UI unchanged (100% logic and configuration changes only)

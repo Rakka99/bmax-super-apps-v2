@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+*.log
+tsconfig.tsbuildinfo
+.deploy_known_hosts
+.cloudflared.token
+.cloudflared.token*
+.login-test.json
+deploy
+README.md
+docs

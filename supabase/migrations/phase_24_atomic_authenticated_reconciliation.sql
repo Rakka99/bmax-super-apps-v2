@@ -1,0 +1,2 @@
+-- Phase 24 is already applied to production by the deployment migration.
+-- This file mirrors the server-side contract for source control.

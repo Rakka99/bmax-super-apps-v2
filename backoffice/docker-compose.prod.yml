@@ -1,0 +1,40 @@
+name: bmax-backoffice
+
+services:
+  backoffice:
+    image: bmax-backoffice:${IMAGE_TAG:-local}
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?NEXT_PUBLIC_SUPABASE_URL belum diset}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:?NEXT_PUBLIC_SUPABASE_ANON_KEY belum diset}
+    container_name: bmax-backoffice
+    restart: unless-stopped
+    # Pengaman agar backoffice tidak pernah menghabiskan RAM host.
+    mem_limit: 512m
+    memswap_limit: 512m
+    env_file:
+      - /opt/bmax-backoffice/shared/.env.production
+    environment:
+      APP_RELEASE: ${IMAGE_TAG:-local}
+    ports:
+      - "127.0.0.1:3101:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "-q",
+          "-O",
+          "-",
+          "http://127.0.0.1:3000/api/health",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -1,0 +1,2 @@
+-- Phase 4: PDIL idempotency and ownership hardening.
+-- Applied to the Bmax-Super-Apps Supabase project.

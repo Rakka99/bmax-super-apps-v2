@@ -1,0 +1,16 @@
+begin;
+revoke execute on function public.validate_billing_ownership() from public, anon, authenticated;
+revoke execute on function public.validate_payment_ownership() from public, anon, authenticated;
+revoke all on table public.billing_data_quarantine from public, anon, authenticated;
+revoke all on table public.biller_master_backup from public, anon, authenticated;
+revoke all on table public.billing_master_staging from public, anon, authenticated;
+revoke all on table public.billing_reconciliation_log from public, anon, authenticated;
+revoke all on table public.customer_import_staging from public, anon, authenticated;
+revoke all on table public.customer_import_staging_v2 from public, anon, authenticated;
+grant execute on function public.get_current_user_context() to authenticated;
+grant execute on function public.create_billing_payment(uuid,numeric,text,text) to authenticated;
+grant execute on function public.search_operational_customers(text,text,integer,integer) to authenticated;
+grant execute on function public.record_field_visit(uuid,text,text,double precision,double precision,text,timestamptz,text) to authenticated;
+grant execute on function public.submit_pdil(uuid,text,text,text,text,text,double precision,double precision,text,text) to authenticated;
+grant execute on function public.update_field_task_status(uuid,text,double precision,double precision,double precision,text) to authenticated;
+commit;

@@ -1,0 +1,3 @@
+-- Phase 14 is applied to the production Supabase project.
+-- This file documents the deployed pipeline objects.
+-- See the live migration named phase_14_automated_billing_pipeline and phase_14_pipeline_hardening.

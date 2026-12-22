@@ -1,0 +1,20 @@
+# Contoh local.properties — salin ke local.properties lalu isi nilai aslinya.
+# File ini TIDAK berisi rahasia dan AMAN di-commit; local.properties yang asli
+# sudah ter-gitignore dan tidak boleh dibagikan.
+#
+# Lokasi Android SDK (wajib)
+sdk.dir=C\:\\Users\\USERNAME\\AppData\\Local\\Android\\Sdk
+
+# --- Backend (lihat .env.example untuk detail; local.properties dipakai
+#     Secrets Gradle Plugin sebagai fallback default) ---
+SUPABASE_URL=https://xxxxx.supabase.co
+SUPABASE_ANON_KEY=sb_publishable_xxxxxxxxxxxxxxxxxxxxx
+MAPS_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# --- Signing Smartbiller (wajib untuk assembleRelease/bundleRelease) ---
+# Path keystore: relatif dari root project atau absolut.
+SMARTBILLER_STORE_FILE=smartbiller.jks
+SMARTBILLER_STORE_PASSWORD=ganti-dengan-password-asli
+SMARTBILLER_KEY_ALIAS=smartbiller
+SMARTBILLER_KEY_PASSWORD=ganti-dengan-password-asli
+# Semua entri di atas juga bisa diset sebagai environment variable bernama sama.

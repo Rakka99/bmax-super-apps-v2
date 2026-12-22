@@ -1,0 +1,67 @@
+*.iml
+.gradle
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+.env
+debug.keystore
+secrets.properties
+# Keystore produksi tidak pernah di-commit (passwordnya ada di local.properties)
+*.jks
+*.keystore
+# Kredensial sementara hasil uji E2E reset password - TIDAK PERNAH di-commit
+.e2e_private/
+redis-conn.txt
+# Kredensial provider IAK — jangan pernah di-commit
+IAK.txt
+New Api Iak.txt
+test_iak*.ps1
+# Kredensial lokal lain — jangan pernah di-commit
+Pass Andri.txt
+Pitu K3 K4.txt
+# Kredensial Midtrans — jangan pernah di-commit
+midtrans key.txt
+Sanbox key.txt
+*midtrans*key*.txt
+*sanbox*key*.txt
+# Artefak kerja lokal (skrip uji, tangkapan layar, dump SQL)
+.work/
+# --- Extra ignores for repo upload ---
+node_modules/
+.next/
+.uia/
+.superpowers/
+.cloud-attachments/
+.freebuff/
+.e2e_private/
+archive/
+artifacts/
+backup_temp/
+build/
+dist/
+temp_unzip/
+evidence/
+reports/
+mockups/
+design/
+bmax-video-review/
+*.log
+*.exit
+ui_now.xml
+.env.cloud_backup*
+*.jks
+*.keystore
+VPS key.txt
+opencode-hop-windows-x64.exe
+ssh.txt

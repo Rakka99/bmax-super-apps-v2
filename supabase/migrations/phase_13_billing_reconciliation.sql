@@ -1,0 +1,2 @@
+-- Phase 13 migration is applied to the production Supabase project.
+-- See README_PHASE13.md for controlled operating procedure.
