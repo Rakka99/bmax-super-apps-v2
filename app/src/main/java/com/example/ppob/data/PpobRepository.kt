@@ -6,7 +6,6 @@ import com.example.ppob.domain.PpobAdminMember
 import com.example.ppob.domain.PpobAdminTopup
 import com.example.ppob.domain.PpobErrorMessage
 import com.example.ppob.domain.PpobHome
-import com.example.ppob.domain.PpobIakDeposit
 import com.example.ppob.domain.PpobInquiry
 import com.example.ppob.domain.PpobPayResult
 import com.example.ppob.domain.PpobTopup
@@ -98,20 +97,6 @@ object PpobRepository {
     private val _adminError = MutableStateFlow<String?>(null)
     val adminError: StateFlow<String?> = _adminError.asStateFlow()
 
-    private val _iakBalance = MutableStateFlow<Long?>(null)
-    val iakBalance: StateFlow<Long?> = _iakBalance.asStateFlow()
-
-    private val _iakBalanceLoading = MutableStateFlow(false)
-    val iakBalanceLoading: StateFlow<Boolean> = _iakBalanceLoading.asStateFlow()
-
-    private val _iakDeposits = MutableStateFlow<List<PpobIakDeposit>>(emptyList())
-    val iakDeposits: StateFlow<List<PpobIakDeposit>> = _iakDeposits.asStateFlow()
-
-    private val _iakError = MutableStateFlow<String?>(null)
-    val iakError: StateFlow<String?> = _iakError.asStateFlow()
-
-    private val _iakNotice = MutableStateFlow<String?>(null)
-    val iakNotice: StateFlow<String?> = _iakNotice.asStateFlow()
 
     private var homeLoadedAtMs: Long = 0L
     private val homeTtlMs: Long = 20_000L
@@ -129,16 +114,7 @@ object PpobRepository {
         _adminMembers.value = emptyList()
         _adminTopups.value = emptyList()
         _adminError.value = null
-        _iakBalance.value = null
-        _iakDeposits.value = emptyList()
-        _iakError.value = null
-        _iakNotice.value = null
         homeLoadedAtMs = 0L
-    }
-
-    fun clearIakMessages() {
-        _iakError.value = null
-        _iakNotice.value = null
     }
 
     suspend fun loadHome(force: Boolean = false): Result<PpobHome> {
@@ -268,7 +244,7 @@ object PpobRepository {
     suspend fun inquiry(idpel: String): Result<PpobInquiry> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-iak") {
+            val response = client.functions.invoke("ppob-digipro") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "inquiry", idpel = idpel))
@@ -294,7 +270,7 @@ object PpobRepository {
     suspend fun pay(idpel: String, adminFee: Long, refId: String): Result<PpobPayResult> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-iak") {
+            val response = client.functions.invoke("ppob-digipro") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "pay", idpel = idpel, adminFee = adminFee, refId = refId))
@@ -356,7 +332,7 @@ object PpobRepository {
     suspend fun checkStatus(refId: String): Result<PpobPayResult> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-iak") {
+            val response = client.functions.invoke("ppob-digipro") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "status", refId = refId))
@@ -594,183 +570,6 @@ object PpobRepository {
             )
             loadAdminHome()
             loadHome(force = true)
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
-    // -----------------------------------------------------------------------
-    // Top up mandiri IAK (Check Balance + auto-kredit tanpa approval admin)
-    // -----------------------------------------------------------------------
-
-    suspend fun claimIakTopup(
-        depositCode: String,
-        nominal: Long,
-        fee: Long,
-        method: String
-    ): Result<PpobTopupClaimResult> {
-        _actionLoading.value = true
-        return try {
-            val response = client.functions.invoke("ppob-iak") {
-                contentType(ContentType.Application.Json)
-                accept(ContentType.Application.Json)
-                setBody(
-                    PpobActionRequest(
-                        action = "topup_claim",
-                        depositCode = depositCode,
-                        nominal = nominal,
-                        fee = fee,
-                        method = method
-                    )
-                )
-            }.body<PpobTopupClaimResponseDto>()
-
-            if (!response.success) {
-                val message = claimErrorMessage(response.code, response.message)
-                Result.failure(IllegalStateException(message))
-            } else {
-                val result = PpobTopupClaimResult(
-                    verified = response.verified,
-                    already = response.already,
-                    walletBalance = response.walletBalance,
-                    iakBalance = response.iakBalance,
-                    topup = response.topup?.toDomain(),
-                    code = response.code,
-                    message = response.message
-                )
-                loadTopups()
-                loadHome(force = true)
-                Result.success(result)
-            }
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
-    private fun claimErrorMessage(code: String?, message: String?): String = when (code?.trim()) {
-        "PPOB_DISABLED" -> "Fitur PPOB belum diaktifkan admin."
-        "PPOB_MEMBER_INACTIVE" -> "Akun PPOB tidak aktif."
-        "PPOB_DEPOSIT_CODE_INVALID" -> "Kode deposit tidak valid (4–40 karakter huruf/angka)."
-        "PPOB_DEPOSIT_MIN" -> "Minimal deposit IAK Rp 100.000."
-        "PPOB_DEPOSIT_MAX" -> "Maksimal deposit IAK Rp 1.000.000."
-        "PPOB_DEPOSIT_MULTIPLE" -> "Nominal deposit harus kelipatan Rp 100.000."
-        "PPOB_DEPOSIT_FEE_INVALID" -> "Biaya layanan tidak valid."
-        "PPOB_DEPOSIT_METHOD_INVALID" -> "Metode deposit tidak valid."
-        "PPOB_DEPOSIT_CODE_USED" -> "Kode deposit sudah dipakai akun lain."
-        "PPOB_DEPOSIT_REJECTED" -> "Catatan deposit ini ditolak. Buat deposit baru di halaman resmi IAK."
-        "PPOB_DEPOSIT_AMOUNT_MISMATCH" -> "Nominal berbeda dengan catatan deposit sebelumnya. Gunakan nominal yang sama."
-        "IAK_UNAVAILABLE" -> "Provider IAK tidak merespons saat cek saldo. Coba lagi."
-        "IAK_BALANCE_FAILED" -> "Saldo deposit IAK tidak dapat dicek. Coba lagi."
-        else -> message?.ifBlank { null } ?: "Top up belum dapat diproses."
-    }
-
-    // -----------------------------------------------------------------------
-    // Deposit IAK resmi (catatan + verifikasi + Check Balance)
-    // -----------------------------------------------------------------------
-
-    suspend fun loadIakBalance(): Result<Long> {
-        _iakBalanceLoading.value = true
-        return try {
-            val response = client.functions.invoke("ppob-iak") {
-                contentType(ContentType.Application.Json)
-                accept(ContentType.Application.Json)
-                setBody(PpobActionRequest(action = "iak_balance"))
-            }.body<PpobIakBalanceDto>()
-            val balance = response.balance
-            if (!response.success || balance == null) {
-                val message = response.message?.ifBlank { null }
-                    ?: providerMessage(response.code)
-                _iakError.value = message
-                Result.failure(IllegalStateException(message))
-            } else {
-                _iakBalance.value = balance
-                _iakError.value = null
-                Result.success(balance)
-            }
-        } catch (e: Exception) {
-            val message = friendlyError(e)
-            _iakError.value = message
-            Result.failure(IllegalStateException(message, e))
-        } finally {
-            _iakBalanceLoading.value = false
-        }
-    }
-
-    suspend fun loadIakDeposits(): Result<List<PpobIakDeposit>> {
-        return try {
-            val rows = client.postgrest.rpc("ppob_admin_iak_deposits")
-                .decodeList<PpobIakDepositDto>()
-            val mapped = rows.map { it.toDomain() }
-            _iakDeposits.value = mapped
-            Result.success(mapped)
-        } catch (e: Exception) {
-            val message = friendlyError(e)
-            _iakError.value = message
-            Result.failure(IllegalStateException(message, e))
-        }
-    }
-
-    suspend fun recordIakDeposit(
-        depositCode: String,
-        nominal: Long,
-        fee: Long,
-        method: String,
-        note: String?
-    ): Result<Unit> {
-        _actionLoading.value = true
-        return try {
-            try {
-                client.postgrest.rpc(
-                    "ppob_admin_record_iak_deposit",
-                    buildJsonObject {
-                        put("p_deposit_code", depositCode)
-                        put("p_nominal", nominal)
-                        put("p_fee", fee)
-                        put("p_method", method)
-                        put("p_note", note?.trim()?.ifBlank { null })
-                    }
-                )
-            } catch (duplicate: Exception) {
-                val raw = duplicate.message.orEmpty()
-                if (!raw.contains("PPOB_DEPOSIT_CODE_EXISTS") && !raw.contains("duplicate key")) {
-                    throw duplicate
-                }
-                // Sudah tercatat sebelumnya: anggap idempoten, lanjut cek saldo.
-            }
-            loadIakDeposits()
-            _iakError.value = null
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
-    suspend fun verifyIakDeposit(
-        id: String,
-        approve: Boolean,
-        iakBalance: Long?,
-        note: String?
-    ): Result<Unit> {
-        _actionLoading.value = true
-        return try {
-            client.postgrest.rpc(
-                "ppob_admin_verify_iak_deposit",
-                buildJsonObject {
-                    put("p_id", id)
-                    put("p_approve", approve)
-                    if (iakBalance != null) put("p_iak_balance", iakBalance)
-                    put("p_note", note?.trim()?.ifBlank { null })
-                }
-            )
-            loadIakDeposits()
-            loadAdminHome()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(IllegalStateException(friendlyError(e), e))

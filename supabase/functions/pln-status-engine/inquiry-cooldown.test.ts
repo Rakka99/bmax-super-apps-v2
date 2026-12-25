@@ -135,3 +135,101 @@ test("audit tanpa idpel atau waktu valid diabaikan dan hasil kosong aman", () =>
   assert.equal(state.size, 0);
   assert.equal(cooldownStateFromAudits([], NOW).size, 0);
 });
+
+test("cooldown DigiPro per baris mengikuti durasi RC dan mengabaikan alasan sistemik", () => {
+  assert.equal(isDeterministicRejection("DIGIPRO_RC_02_FAILED"), true);
+  assert.equal(isDeterministicRejection("DIGIPRO_RC_22_BILL_NOT_AVAILABLE"), true);
+  assert.equal(isDeterministicRejection("DIGIPRO_RC_20_NUMBER_BLOCKED"), true);
+  for (const reason of [
+    "DIGIPRO_RC_17_INSUFFICIENT_BALANCE",
+    "DIGIPRO_RC_13_INVALID_PAYLOAD",
+    "DIGIPRO_RC_23_MULTI_NOT_SUPPORTED",
+    "DIGIPRO_RC_310_MIN_NOMINAL",
+    "DIGIPRO_NOT_CONFIGURED",
+    "DIGIPRO_AUTH_REJECTED",
+  ]) {
+    assert.equal(isDeterministicRejection(reason), false, reason);
+  }
+  const state = cooldownStateFromAudits([
+    {
+      idpel: "535170400010",
+      provider_reason: "DIGIPRO_RC_02_FAILED",
+      last_queried_at: new Date(NOW - 60_000).toISOString(),
+    },
+    {
+      idpel: "535170400011",
+      provider_reason: "DIGIPRO_RC_20_NUMBER_BLOCKED",
+      last_queried_at: new Date(NOW - 60_000).toISOString(),
+    },
+    {
+      idpel: "535170400012",
+      provider_reason: "DIGIPRO_RC_17_INSUFFICIENT_BALANCE",
+      last_queried_at: new Date(NOW - 60_000).toISOString(),
+    },
+  ], NOW);
+  assert.equal(state.get("535170400010")?.reason, "DIGIPRO_RC_02_FAILED");
+  assert.equal(state.get("535170400010")?.until, NOW - 60_000 + 10 * 60_000);
+  assert.equal(state.get("535170400011")?.reason, "DIGIPRO_RC_20_NUMBER_BLOCKED");
+  assert.equal(state.get("535170400011")?.until, NOW - 60_000 + 24 * 60 * 60_000);
+  assert.equal(state.has("535170400012"), false);
+});
+
+test("audit PAID eksternal RC 22 tidak memicu cooldown, audit ERROR tetap cooldown", () => {
+  const queried = new Date(NOW - 60_000).toISOString();
+  const state = cooldownStateFromAudits([
+    {
+      idpel: "535170400030",
+      provider_reason: "DIGIPRO_RC_22_BILL_NOT_AVAILABLE",
+      validation_status: "PAID",
+      last_queried_at: queried,
+    },
+    {
+      idpel: "535170400031",
+      provider_reason: "DIGIPRO_RC_22_BILL_NOT_AVAILABLE",
+      validation_status: "ERROR",
+      last_queried_at: queried,
+    },
+    {
+      idpel: "535170400032",
+      provider_reason: "DIGIPRO_RC_22_BILL_NOT_AVAILABLE",
+      validation_status: "VALID",
+      last_queried_at: queried,
+    },
+  ], NOW);
+  assert.equal(state.has("535170400030"), false);
+  assert.equal(state.has("535170400032"), false);
+  assert.equal(state.get("535170400031")?.reason, "DIGIPRO_RC_22_BILL_NOT_AVAILABLE");
+  assert.equal(
+    state.get("535170400031")?.until,
+    NOW - 60_000 + DEFAULT_REJECTION_COOLDOWN_MS.DIGIPRO_RC_22_BILL_NOT_AVAILABLE,
+  );
+});
+
+test("DIGIPRO_PAYLOAD_INVALID HTTP 400 sistemik tidak menambah cooldown per IDPEL", () => {
+  const queried = new Date(NOW - 60_000).toISOString();
+  const systemic = cooldownStateFromAudits([
+    {
+      idpel: "535170400020",
+      provider_reason: "DIGIPRO_PAYLOAD_INVALID",
+      provider_http_status: 400,
+      last_queried_at: queried,
+    },
+  ], NOW);
+  assert.equal(systemic.size, 0);
+
+  const perRow = cooldownStateFromAudits([
+    {
+      idpel: "535170400021",
+      provider_reason: "DIGIPRO_PAYLOAD_INVALID",
+      provider_http_status: 200,
+      last_queried_at: queried,
+    },
+    {
+      idpel: "535170400022",
+      provider_reason: "DIGIPRO_PAYLOAD_INVALID",
+      last_queried_at: queried,
+    },
+  ], NOW);
+  assert.equal(perRow.get("535170400021")?.until, NOW - 60_000 + 10 * 60_000);
+  assert.equal(perRow.get("535170400022")?.until, NOW - 60_000 + 10 * 60_000);
+});

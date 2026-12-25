@@ -13,20 +13,34 @@ import {
   TRANSIENT_DEAD_ERROR_TYPES,
 } from "./dead-queue-sweep.ts";
 import {
-  iakModeFromEnv,
-  iakStickyMs,
-  inquireViaIak,
-} from "../_shared/iak-provider-bridge.ts";
-import {
-  iakErrorPolicy,
   providerErrorPolicy,
   providerRetryDelaySeconds,
 } from "./provider-error-policy.ts";
+import {
+  buildDigiProRc22ExternalPaidAuditMetadata,
+  buildDigiProRc22ExternalPaidPatch,
+  DIGIPRO_RC22_EXTERNAL_PAID_REASON,
+  isDigiProRc22ExternalPaidCandidate,
+} from "./digipro-rc22-paid.ts";
+import {
+  DIGIPRO_CLIENT_REASONS,
+  DIGIPRO_RC_REASONS,
+  inquiryProviderLabel,
+  isDigiProAccountConfigReason,
+  isDigiProSystemicPayloadReason,
+  resolveInquiryProvider,
+  type InquiryProvider,
+} from "../_shared/digipro-rc.ts";
+import {
+  callDigiProInquiry,
+  createDigiProRefId,
+  normalizeDigiProInquiryResponse,
+} from "../_shared/digipro-pln-client.ts";
 
 const PITU_URL = "https://api.pitucode.com/cek-tagihan-pln";
 // Tuning throughput lewat env. Tanpa env apa pun nilainya PERSIS seperti sebelumnya
 // (batch 4, concurrency 1, gap 3-4 dtk, budget kerja 5 dtk) sehingga perilaku lama utuh.
-// Dipakai untuk menaikkan throughput saat provider cepat (IAK p50 ~0,7 dtk).
+// Dipakai untuk menaikkan throughput saat provider cepat.
 function envInt(name: string, fallback: number, min: number, max: number): number {
   const raw = Number(Deno.env.get(name) ?? NaN);
   return Number.isFinite(raw) && raw >= min && raw <= max ? Math.floor(raw) : fallback;
@@ -61,11 +75,32 @@ const CIRCUIT_FAILURE_THRESHOLD = 3;
 // Provider outages last minutes, while this scheduler runs every 25s. A 60s
 // cooldown prevents every invocation from probing a degraded upstream twice.
 const CIRCUIT_COOLDOWN_MS = 60000;
-const PROVIDER_429_COOLDOWN_MS = 20_000;
-const ADAPTIVE_STATE_KEY = "pitu_provider_adaptive_state";
+// PituCode single-key quota is 5 requests / 10 s. After a 429, defer the
+// cross-lane DB pacer for 11 s and end this invocation promptly instead of
+// sleeping until the job deadline (which held the isolate and cascaded into
+// CIRCUIT_OPEN empty jobs on the other lane).
+const PROVIDER_429_COOLDOWN_MS = 11_000;
+// Cooldown persisted only for real transport degradation (5xx/timeout), not 429.
+const PERSISTED_DEGRADATION_COOLDOWN_MS = 45_000;
+const PITU_ADAPTIVE_STATE_KEY = "pitu_provider_adaptive_state";
+const DIGIPRO_ADAPTIVE_STATE_KEY = "digipro_provider_adaptive_state";
+const DIGIPRO_ACCOUNT_CONFIG_PAUSE_MS = 15 * 60_000;
+const DIGIPRO_SYSTEMIC_PAYLOAD_PAUSE_MS = 5 * 60_000;
+const DEFAULT_DIGIPRO_TIMEOUT_MS = 15_000;
 const MAX_RETRIES_429 = 0;
 const MAX_RETRIES_5XX = 0;
 const REQUEST_TIMEOUT_MS = 12000;
+function selectedInquiryProvider(): InquiryProvider {
+  return resolveInquiryProvider(Deno.env.get("PLN_INQUIRY_PROVIDER"));
+}
+function providerAdaptiveStateKey(provider: InquiryProvider = selectedInquiryProvider()): string {
+  return provider === "DIGIPRO" ? DIGIPRO_ADAPTIVE_STATE_KEY : PITU_ADAPTIVE_STATE_KEY;
+}
+function providerRequestTimeoutMs(provider: InquiryProvider = selectedInquiryProvider()): number {
+  return provider === "DIGIPRO"
+    ? envInt("DIGIPRO_TIMEOUT_MS", DEFAULT_DIGIPRO_TIMEOUT_MS, 1_000, 30_000)
+    : REQUEST_TIMEOUT_MS;
+}
 const STALE_JOB_MINUTES = 3;
 // Edge-runtime self-hosted membatasi wall clock 60s per isolate (warn 30s, kill 60s);
 // isolate dapat dipakai ulang sehingga sisa waktunya lebih pendek dari 60s. Budget
@@ -401,6 +436,19 @@ let successesSinceIncrease = 0;
 let providerCircuitOpenUntil = 0;
 let currentJobDeadlineAt = 0;
 let providerThrottleEvents = 0;
+let pacerDb: any = null;
+let lastPacerErrorLogAt = 0;
+let globalPacerFallbacks = 0;
+type ProviderPauseEvent = {
+  kind: "ACCOUNT_CONFIG" | "SYSTEMIC_PAYLOAD";
+  provider: string;
+  reason: string;
+  rc: string | null;
+  http_status: number | null;
+  ref_id: string | null;
+  pause_until: string;
+};
+let providerPauseEvent: ProviderPauseEvent | null = null;
 const providerOutcomeCounts = { success: 0, timeout: 0, http429: 0, http5xx: 0, otherError: 0 };
 
 function recordProviderOutcome(resp: any) {
@@ -412,12 +460,6 @@ function recordProviderOutcome(resp: any) {
   const payloadHttp = Number(resp?.data?.http_status ?? 0);
   const timedOut = Boolean(resp?.timeout) || http === 408;
   const is429 = http === 429 || payloadHttp === 429;
-  // Gangguan transport IAK ditangani oleh sticky IAK + fallback PituCode.
-  // Jangan membuka circuit global yang juga memblokir PituCode.
-  if (resp?.provider === "IAK" && !resp?.ok &&
-      (timedOut || is429 || http === 0 || http >= 500 || payloadHttp === 429 || payloadHttp >= 500)) {
-    return;
-  }
   const is5xx = [500,502,503,504].includes(http) || [500,502,503,504].includes(payloadHttp);
 
   if (timedOut) {
@@ -428,12 +470,12 @@ function recordProviderOutcome(resp: any) {
     providerThrottleEvents++;
   } else if (is429) {
     // Provider explicitly returns "Spam Detected; wait 10 seconds".
-    // Open a cooldown on every 429, even if a success from another worker arrived between errors.
+    // Open a local cooldown for this invocation and raise adaptive pace.
     providerOutcomeCounts.http429++;
     consecutiveProviderFailures = 0;
     successesSinceIncrease = 0;
     adaptiveConcurrency = MIN_CONCURRENCY;
-    adaptiveRequestGapMs = Math.max(adaptiveRequestGapMs, 2500);
+    adaptiveRequestGapMs = Math.min(MAX_REQUEST_GAP_MS, Math.max(adaptiveRequestGapMs + 500, 3000));
     providerCircuitOpenUntil = Math.max(providerCircuitOpenUntil, Date.now() + PROVIDER_429_COOLDOWN_MS);
     providerThrottleEvents++;
   } else if (is5xx) {
@@ -469,7 +511,54 @@ function recordProviderOutcome(resp: any) {
   }
 }
 
-async function acquireRequestSlot() {
+async function claimGlobalPacerSlot(
+  gapMs: number,
+  provider: InquiryProvider = selectedInquiryProvider(),
+): Promise<number> {
+  if (!pacerDb) return -1;
+  try {
+    const rpcName = provider === "DIGIPRO" ? "claim_digipro_provider_slot" : "claim_pitu_provider_slot";
+    const { data, error } = await pacerDb.rpc(rpcName, { p_gap_ms: gapMs });
+    if (error) throw new Error(error.message || String(error));
+    const raw = Array.isArray(data) ? data[0] : data;
+    const scalar = raw && typeof raw === "object" ? Object.values(raw)[0] : raw;
+    const delay = Number(scalar);
+    if (!Number.isFinite(delay)) throw new Error("invalid_pacer_response:" + JSON.stringify(data));
+    return Math.max(0, Math.min(120_000, Math.ceil(delay)));
+  } catch (error) {
+    globalPacerFallbacks++;
+    const now = Date.now();
+    if (now >= lastPacerErrorLogAt) {
+      lastPacerErrorLogAt = now + 60_000;
+      if (provider === "DIGIPRO") {
+        console.error("digipro_global_pacer_failed", JSON.stringify({ error: String(error), fallback_gap_ms: gapMs }));
+      } else {
+        console.error("pitu_global_pacer_failed", JSON.stringify({ error: String(error), fallback_gap_ms: gapMs }));
+      }
+    }
+    return -1;
+  }
+}
+
+async function deferGlobalPacer(
+  delayMs: number,
+  provider: InquiryProvider = selectedInquiryProvider(),
+) {
+  if (!pacerDb || !(delayMs > 0)) return;
+  try {
+    const rpcName = provider === "DIGIPRO" ? "defer_digipro_provider_slot" : "defer_pitu_provider_slot";
+    const { error } = await pacerDb.rpc(rpcName, { p_delay_ms: Math.floor(delayMs) });
+    if (error) throw new Error(error.message || String(error));
+  } catch (error) {
+    if (provider === "DIGIPRO") {
+      console.error("digipro_global_pacer_defer_failed", JSON.stringify({ error: String(error), delay_ms: delayMs }));
+    } else {
+      console.error("pitu_global_pacer_defer_failed", JSON.stringify({ error: String(error), delay_ms: delayMs }));
+    }
+  }
+}
+
+async function acquireRequestSlot(provider: InquiryProvider = selectedInquiryProvider()) {
   while (true) {
     // Job tidak boleh menunggu slot/circuit melewati deadline-nya sendiri.
     // Tanpa guard ini, cooldown circuit atau slot yang tertahan dapat membuat
@@ -477,16 +566,44 @@ async function acquireRequestSlot() {
     if (currentJobDeadlineAt > 0 && Date.now() >= currentJobDeadlineAt) {
       throw new Error("JOB_DEADLINE_EXCEEDED");
     }
-    const now = Date.now();
-    const circuitWait = Math.max(0, providerCircuitOpenUntil - now);
-    const paceWait = Math.max(0, nextProviderRequestAt - now);
-    const inFlightWait = providerInFlight >= adaptiveConcurrency ? 20 : 0;
-    const wait = Math.max(circuitWait, paceWait, inFlightWait);
-    if (wait > 0) {
-      const remaining = currentJobDeadlineAt > 0 ? currentJobDeadlineAt - Date.now() : wait;
-      if (remaining <= 0) throw new Error("JOB_DEADLINE_EXCEEDED");
-      await sleep(Math.min(wait, remaining));
+    if (providerCircuitOpenUntil > Date.now()) {
+      throw new Error("PROVIDER_CIRCUIT_OPEN");
+    }
+    if (providerInFlight >= adaptiveConcurrency) {
+      await sleep(20);
       continue;
+    }
+    // Pacing global lintas lane/job lewat baris DB milik provider aktif
+    // (`pitu_provider_pacer` / `digipro_provider_pacer`). Bila RPC gagal, fallback ke gap lokal.
+    const rpcDelayMs = await claimGlobalPacerSlot(adaptiveRequestGapMs, provider);
+    if (rpcDelayMs < 0) {
+      const paceWait = Math.max(0, nextProviderRequestAt - Date.now());
+      if (paceWait > 0) {
+        const remaining = currentJobDeadlineAt > 0 ? currentJobDeadlineAt - Date.now() : paceWait;
+        if (remaining <= 0) throw new Error("JOB_DEADLINE_EXCEEDED");
+        await sleep(Math.min(paceWait, remaining));
+        continue;
+      }
+    } else if (rpcDelayMs > 0) {
+      const remaining = currentJobDeadlineAt > 0 ? currentJobDeadlineAt - Date.now() : rpcDelayMs;
+      if (remaining <= 0) throw new Error("JOB_DEADLINE_EXCEEDED");
+      await sleep(Math.min(rpcDelayMs, remaining));
+    }
+    // Re-validasi setelah await RPC pacer dan/atau tidur pacing.
+    if (currentJobDeadlineAt > 0 && Date.now() >= currentJobDeadlineAt) {
+      throw new Error("JOB_DEADLINE_EXCEEDED");
+    }
+    if (providerCircuitOpenUntil > Date.now()) {
+      throw new Error("PROVIDER_CIRCUIT_OPEN");
+    }
+    while (providerInFlight >= adaptiveConcurrency) {
+      if (currentJobDeadlineAt > 0 && Date.now() >= currentJobDeadlineAt) {
+        throw new Error("JOB_DEADLINE_EXCEEDED");
+      }
+      if (providerCircuitOpenUntil > Date.now()) {
+        throw new Error("PROVIDER_CIRCUIT_OPEN");
+      }
+      await sleep(20);
     }
     const startedAt = Date.now();
     nextProviderRequestAt = startedAt + adaptiveRequestGapMs;
@@ -500,112 +617,57 @@ function releaseRequestSlot() {
   providerInFlight = Math.max(0, providerInFlight - 1);
 }
 
-// === Jembatan IAK (flag env; default mati) ===========================================
-// `PLN_IAK_ENABLED=1` menambahkan IAK sebagai jalur inquiry. Mode `fallback` (default)
-// hanya memakai IAK setelah PituCode gagal di tingkat transport; mode `primary` memakai
-// IAK lebih dulu. Klasifikasi, gerbang periode, dan jalur tulis tidak berubah.
+// === Provider inquiry: PituCode (default/rollback/stand meter) atau DigiPro SB ==========
 const envReader = (key: string) => Deno.env.get(key);
-let lastPituTransportFailureAt = 0;
-let lastIakTransportFailureAt = 0;
 
 // === Label provider efektif (metadata/respons saja; klasifikasi & jalur tulis tidak berubah) ===
 // Dihitung per invocation dan hanya untuk panggilan yang benar-benar dilakukan ke
 // provider; hasil `skipped` (circuit/budget) tidak dihitung karena tidak menyentuh provider.
-const providerUsage: Record<string, number> = { PituCode: 0, IAK: 0 };
-function resetProviderUsage() { providerUsage.PituCode = 0; providerUsage.IAK = 0; }
-function providerModeLabel() { return iakModeFromEnv(envReader); }
-function tagProvider(resp: any, provider: "PituCode" | "IAK") {
+const providerUsage: Record<string, number> = {};
+function resetProviderUsage() {
+  for (const key of Object.keys(providerUsage)) delete providerUsage[key];
+}
+function providerModeLabel() {
+  return selectedInquiryProvider() === "DIGIPRO" ? "digipro_only" : "pitu_only";
+}
+function normalizeProviderLabel(value: unknown): string | null {
+  const raw = String(value ?? "").trim().toUpperCase();
+  if (raw === "DIGIPRO" || raw === "DIGI PRO") return "DigiPro";
+  if (raw === "PITUCODE" || raw === "PITU") return "PituCode";
+  return null;
+}
+function tagProvider(resp: any) {
   if (resp && typeof resp === "object") {
-    (resp as any).provider = provider;
-    if (!(resp as any).skipped) providerUsage[provider] = (providerUsage[provider] ?? 0) + 1;
+    const label = normalizeProviderLabel((resp as any).provider) ?? configuredProviderLabel();
+    (resp as any).provider = label;
+    if (!(resp as any).skipped) providerUsage[label] = (providerUsage[label] ?? 0) + 1;
   }
   return resp;
 }
-/** Provider yang dipakai lebih dulu menurut flag env; dipakai sebelum ada inquiry. */
-function configuredProviderLabel() {
-  const mode = providerModeLabel();
-  if (mode === "off") return "PituCode";
-  return mode === "primary" ? "IAK" : "PituCode";
-}
+/** Provider yang dikonfigurasi untuk inquiry otomatis/manual (default PituCode). */
+function configuredProviderLabel() { return inquiryProviderLabel(selectedInquiryProvider()); }
 /** Provider yang benar-benar melayani inquiry pada invocation ini. */
 function effectiveProviderLabel() {
-  const pitu = providerUsage.PituCode ?? 0;
-  const iak = providerUsage.IAK ?? 0;
-  if (pitu > 0 && iak > 0) return "MIXED";
-  if (iak > 0) return "IAK";
-  if (pitu > 0) return "PituCode";
+  const used = Object.keys(providerUsage).filter((key) => (providerUsage[key] ?? 0) > 0);
+  if (used.length === 1) return used[0];
+  if (used.length > 1) return used.join("+");
   return configuredProviderLabel();
 }
 function providerBreakdown() {
-  return { PituCode: providerUsage.PituCode ?? 0, IAK: providerUsage.IAK ?? 0 };
-}
-
-function pituStandMeterOnlyMode(): boolean {
-  return String(envReader("PLN_PITUCODE_MODE") ?? "").trim().toLowerCase() === "stand_meter_only";
+  const configured = configuredProviderLabel();
+  const result: Record<string, number> = { [configured]: providerUsage[configured] ?? 0 };
+  for (const [key, value] of Object.entries(providerUsage)) {
+    if (value > 0 && !(key in result)) result[key] = value;
+  }
+  return result;
 }
 
 async function inquiry(idpel: string, key: string, period = "") {
-  // IAK-only untuk inquiry/billing. PituCode hanya dipakai lane stand meter.
-  if (pituStandMeterOnlyMode()) {
-    const iakOnly = await inquireViaIak({ idpel, env: envReader, acquire: acquireRequestSlot, release: releaseRequestSlot, record: recordProviderOutcome });
-    if (iakOnly) return tagProvider(iakOnly, "IAK");
-    return tagProvider({
-      http_status: 0,
-      ok: false,
-      timeout: false,
-      attempts: 1,
-      elapsed_ms: 0,
-      provider: "IAK",
-      data: { status: "ERROR", message: "IAK_UNAVAILABLE" },
-    }, "IAK");
-  }
-  const mode = iakModeFromEnv(envReader);
-  if (mode === "off") return tagProvider(await inquiryViaPituCode(idpel, key, period), "PituCode");
-
-  const iakStickyActive = lastIakTransportFailureAt > 0 && Date.now() - lastIakTransportFailureAt < iakStickyMs(envReader);
-  const pituStickyActive = lastPituTransportFailureAt > 0 && Date.now() - lastPituTransportFailureAt < iakStickyMs(envReader);
-  // primary: coba IAK dulu, kecuali IAK baru saja gagal transport.
-  // fallback: coba IAK dulu hanya bila PituCode baru saja gagal transport.
-  const tryIakFirst = mode === "primary" ? !iakStickyActive : pituStickyActive;
-  let iakAttempted = false;
-
-  if (tryIakFirst) {
-    iakAttempted = true;
-    const first = await inquireViaIak({ idpel, env: envReader, acquire: acquireRequestSlot, release: releaseRequestSlot, record: recordProviderOutcome });
-    if (first) {
-      // Deadline/budget skip bukan gangguan transport IAK. Kembalikan skipped
-      // agar worker menghentikan batch dengan rapi, tanpa fallback PituCode
-      // yang bisa melempar JOB_DEADLINE_EXCEEDED dan menggagalkan job.
-      if ((first as any).skipped === true) return tagProvider(first, "IAK");
-      const http = Number(first.http_status ?? first.data?.http_status ?? 0);
-      const iakTransportDown = first.timeout === true || http === 0 || http === 408 || http === 429 || http >= 500;
-      if (!iakTransportDown) {
-        lastIakTransportFailureAt = 0;
-        return tagProvider(first, "IAK");
-      }
-      // IAK 5xx/timeout/429: jangan langsung menyerah; coba PituCode.
-      lastIakTransportFailureAt = Date.now();
-    }
-  }
-
-  const primary = await inquiryViaPituCode(idpel, key, period);
-  if ((primary as any).skipped === true) return tagProvider(primary, "PituCode");
-  const httpPitu = Number(primary?.http_status ?? 0);
-  const transportDown = primary?.timeout === true || httpPitu === 0 || httpPitu === 408 || httpPitu === 429 || httpPitu >= 500;
-  if (transportDown) lastPituTransportFailureAt = Date.now();
-  else lastPituTransportFailureAt = 0;
-  if (mode === "primary" || !transportDown) return tagProvider(primary, "PituCode");
-
-  if (!iakAttempted && !iakStickyActive) {
-    const fallback = await inquireViaIak({ idpel, env: envReader, acquire: acquireRequestSlot, release: releaseRequestSlot, record: recordProviderOutcome });
-    if (fallback) {
-      const http = Number(fallback.http_status ?? fallback.data?.http_status ?? 0);
-      const fallbackDown = fallback.timeout === true || http === 0 || http === 408 || http === 429 || http >= 500;
-      if (!fallbackDown) lastIakTransportFailureAt = 0;
-      return tagProvider(fallback, "IAK");
-    }
-  }
-  return tagProvider(primary, "PituCode");
+  const provider = selectedInquiryProvider();
+  const resp = provider === "DIGIPRO"
+    ? await inquiryViaDigiPro(idpel, period)
+    : await inquiryViaPituCode(idpel, key, period);
+  return tagProvider(resp);
 }
 
 async function processStandMeterQueue(db: any, pituKey: string, limit: number) {
@@ -648,7 +710,7 @@ async function processStandMeterQueue(db: any, pituKey: string, limit: number) {
     if (gapMs > 0) await new Promise((resolve) => setTimeout(resolve, gapMs));
 
     try {
-      const resp = await inquiryViaPituCode(String(item.idpel), pituKey, String(item.period));
+      const resp = await inquiry(String(item.idpel), pituKey, String(item.period));
       const cls = classifyStrict(resp, String(item.period));
       const meter = cls?.stand_meter !== null && cls?.stand_meter !== undefined && String(cls.stand_meter).trim() !== ""
         ? String(cls.stand_meter).trim()
@@ -741,17 +803,19 @@ async function inquiryViaPituCode(idpel: string, key: string, period = "") {
       };
     }
     try {
-      await acquireRequestSlot();
+      await acquireRequestSlot("PITUCODE");
     } catch (error) {
-      if (!String(error ?? "").includes("JOB_DEADLINE_EXCEEDED")) throw error;
-      // Deadline habis saat menunggu slot/pacing/circuit: perlakukan sebagai
-      // skipped, bukan error yang menggagalkan seluruh job di catch utama.
+      const msg = String(error ?? "");
+      if (!msg.includes("JOB_DEADLINE_EXCEEDED") && !msg.includes("PROVIDER_CIRCUIT_OPEN")) throw error;
+      // Deadline habis atau circuit terbuka saat menunggu slot/pacing: perlakukan
+      // sebagai skipped, bukan error yang menggagalkan seluruh job di catch utama.
+      const circuitOpen = msg.includes("PROVIDER_CIRCUIT_OPEN");
       return {
         http_status: 0,
         ok: false,
         skipped: true,
-        skip_reason: "JOB_DEADLINE_EXCEEDED",
-        data: { status: "ERROR", message: "JOB_DEADLINE_EXCEEDED", http_status: 0 },
+        skip_reason: circuitOpen ? "PROVIDER_CIRCUIT_OPEN" : "JOB_DEADLINE_EXCEEDED",
+        data: { status: "ERROR", message: circuitOpen ? "PROVIDER_CIRCUIT_OPEN" : "JOB_DEADLINE_EXCEEDED", http_status: 0 },
         elapsed_ms: 0,
         attempts: (last?.attempts ?? 0) + 1,
         timeout: false
@@ -806,6 +870,9 @@ async function inquiryViaPituCode(idpel: string, key: string, period = "") {
       };
       last = result;
       recordProviderOutcome(result);
+      // 429 = kuota kunci tunggal habis. Tunda pacer global agar lane lain
+      // (dan invocation berikutnya) tidak ikut menabrak kuota yang sama.
+      if (result.http_status === 429) await deferGlobalPacer(PROVIDER_429_COOLDOWN_MS, "PITUCODE");
       return result;
     } catch (err) {
       const errorText = String(err ?? "").toLowerCase();
@@ -899,6 +966,138 @@ async function inquiryViaPituCode(idpel: string, key: string, period = "") {
 
 }
 
+function pauseDigiProProviderIfNeeded(reason: string | null, resp: any) {
+  if (!reason) return;
+  const accountConfig = isDigiProAccountConfigReason(reason);
+  const pauseHttpStatus = Number(resp?.provider_http_status ?? resp?.http_status ?? 0);
+  // HTTP 400 dari DigiPro berarti request yang dibentuk engine ditolak (payload/
+  // sign/code salah) -> sistemik, sama seperti RC 13/23/31/310-312. Bedakan dari
+  // `DIGIPRO_PAYLOAD_INVALID` karena respons rc 00 yang bentuknya aneh per baris.
+  const systemicPayload = isDigiProSystemicPayloadReason(reason)
+    || (reason === DIGIPRO_CLIENT_REASONS.PAYLOAD_INVALID && pauseHttpStatus === 400);
+  if (!accountConfig && !systemicPayload) return;
+  if (providerPauseEvent?.reason === reason && Date.now() < providerCircuitOpenUntil) return;
+  const pauseMs = accountConfig ? DIGIPRO_ACCOUNT_CONFIG_PAUSE_MS : DIGIPRO_SYSTEMIC_PAYLOAD_PAUSE_MS;
+  const pauseUntilMs = Math.max(providerCircuitOpenUntil, Date.now() + pauseMs);
+  providerCircuitOpenUntil = pauseUntilMs;
+  const kind = accountConfig ? "ACCOUNT_CONFIG" : "SYSTEMIC_PAYLOAD";
+  providerPauseEvent = {
+    kind,
+    provider: "DigiPro",
+    reason,
+    rc: resp?.rc ?? null,
+    http_status: Number.isFinite(pauseHttpStatus) && pauseHttpStatus > 0 ? pauseHttpStatus : null,
+    ref_id: resp?.ref_id ?? null,
+    pause_until: new Date(pauseUntilMs).toISOString(),
+  };
+  console.error("digipro_provider_pause_alert", JSON.stringify({
+    event: kind === "ACCOUNT_CONFIG" ? "DIGIPRO_ACCOUNT_CONFIG_PAUSE" : "DIGIPRO_SYSTEMIC_PAYLOAD_PAUSE",
+    ...providerPauseEvent,
+  }));
+}
+
+async function inquiryViaDigiPro(idpel: string, _period = "") {
+  const refId = createDigiProRefId();
+  const timeoutMs = providerRequestTimeoutMs("DIGIPRO");
+  const skipResult = (httpStatus: number, skipReason: string, message: string) => ({
+    http_status: httpStatus,
+    ok: false,
+    skipped: true,
+    skip_reason: skipReason,
+    data: { status: "ERROR", message, http_status: httpStatus },
+    elapsed_ms: 0,
+    attempts: 1,
+    timeout: false,
+    provider: "DigiPro",
+    ref_id: refId,
+  });
+
+  if (Date.now() >= currentJobDeadlineAt) {
+    return skipResult(503, "JOB_BUDGET_EXHAUSTED", "job budget exhausted (http_503)");
+  }
+  if (Date.now() < providerCircuitOpenUntil) {
+    return skipResult(503, "PROVIDER_CIRCUIT_OPEN", "DigiPro circuit open (http_503)");
+  }
+
+  const username = String(envReader("DIGIPRO_USERNAME") ?? "").trim();
+  const apiKey = String(envReader("DIGIPRO_API_KEY") ?? "").trim();
+  const url = String(envReader("DIGIPRO_API_URL") ?? "").trim() || undefined;
+  const plnCode = String(envReader("DIGIPRO_PLN_CODE") ?? "").trim() || undefined;
+  const preflightError = (!username || !apiKey) ? DIGIPRO_CLIENT_REASONS.NOT_CONFIGURED : null;
+
+  let call: any = null;
+  let unexpectedError: string | null = null;
+  let acquired = false;
+  const startedAt = Date.now();
+  try {
+    if (!preflightError) {
+      try {
+        await acquireRequestSlot("DIGIPRO");
+        acquired = true;
+      } catch (error) {
+        const msg = String(error ?? "");
+        if (!msg.includes("JOB_DEADLINE_EXCEEDED") && !msg.includes("PROVIDER_CIRCUIT_OPEN")) throw error;
+        const circuitOpen = msg.includes("PROVIDER_CIRCUIT_OPEN");
+        return skipResult(
+          0,
+          circuitOpen ? "PROVIDER_CIRCUIT_OPEN" : "JOB_DEADLINE_EXCEEDED",
+          circuitOpen ? "PROVIDER_CIRCUIT_OPEN" : "JOB_DEADLINE_EXCEEDED",
+        );
+      }
+      call = await callDigiProInquiry({
+        url,
+        username,
+        apiKey,
+        plnCode,
+        idpel,
+        timeoutMs,
+        refId,
+      });
+    }
+  } catch (error) {
+    unexpectedError = String(error ?? "network_error").slice(0, 300);
+  } finally {
+    if (acquired) releaseRequestSlot();
+  }
+
+  const normalized = normalizeDigiProInquiryResponse({
+    raw: call?.raw ?? null,
+    httpStatus: call?.httpStatus ?? (preflightError || unexpectedError ? 0 : null),
+    timeout: call?.timeout === true,
+    networkError: call?.networkError ?? unexpectedError,
+    parseError: call?.parseError === true,
+    requestedIdpel: idpel,
+    refId: call?.refId ?? refId,
+    preflightError,
+  });
+  const httpStatus = normalized.httpStatus ?? 0;
+  const success = normalized.reason === null &&
+    normalized.response.status === "SUCCESS" &&
+    normalized.httpStatus !== null &&
+    normalized.httpStatus >= 200 && normalized.httpStatus < 300 &&
+    !normalized.timeout && !normalized.networkError;
+  const result = {
+    http_status: httpStatus,
+    ok: success,
+    data: normalized.response,
+    elapsed_ms: Number(call?.latencyMs ?? Math.max(0, Date.now() - startedAt)),
+    attempts: 1,
+    timeout: normalized.timeout,
+    provider: "DigiPro",
+    provider_reason: normalized.reason,
+    rc: normalized.rc,
+    ref_id: normalized.refId,
+    provider_http_status: httpStatus || null,
+    provider_disposition: normalized.disposition,
+    provider_raw_status: normalized.rawStatus,
+    provider_raw_message: normalized.rawMessage,
+  };
+  recordProviderOutcome(result);
+  if (httpStatus === 429) await deferGlobalPacer(PROVIDER_429_COOLDOWN_MS, "DIGIPRO");
+  pauseDigiProProviderIfNeeded(normalized.reason, result);
+  return result;
+}
+
 function classify(resp: any) {
   const d = resp?.data ?? {};
   const topStatus = String(d?.status ?? "").trim().toUpperCase();
@@ -916,18 +1115,11 @@ function classify(resp: any) {
   if (resp?.ok && topStatus === "SUCCESS" && (detailCode === "50" || msg.includes("sudah dibayar") || msg.includes("already paid"))) return { status: "PAID" as const, reason: "PAID_MESSAGE" };
   if (resp?.timeout || resp?.http_status === 408 || providerHttpStatus === 408) return { status: null, reason: "REQUEST_TIMEOUT" };
   if (topStatus === "ERROR") {
-    // IAK mengirim error bisnis dengan HTTP 200. Tanpa pemetaan rescode, semua
-    // kode menjadi `PROVIDER_HTTP_200` dan kehilangan arti operasionalnya.
-    // Kode 10 (tagihan belum tersedia) harus retry, bukan terminal.
-    const providerName = String(resp?.provider ?? "").trim().toUpperCase();
-    if (providerName === "IAK" && rescode) {
-      const policy = iakErrorPolicy(rescode);
-      return {
-        status: null,
-        reason: policy?.reason ?? `PROVIDER_IAK_CODE_${rescode}`,
-        provider_code: rescode,
-      };
-    }
+    // Pertahankan alasan ternormalisasi DigiPro (mis. DIGIPRO_RC_22_...); tanpa ini
+    // semua error HTTP 200 akan runtuh menjadi PROVIDER_HTTP_200.
+    const explicitReason = [resp?.provider_reason, d?.provider_reason, d?.data?.provider_reason, d?.data?.error]
+      .find((value) => typeof value === "string" && value.trim().startsWith("DIGIPRO_"));
+    if (typeof explicitReason === "string") return { status: null, reason: explicitReason.trim() };
     const providerHttp = String(d?.http_status ?? resp?.http_status ?? "").trim();
     const reason = providerHttp ? `PROVIDER_HTTP_${providerHttp}` : `PROVIDER_ERROR${msg ? `:${msg.slice(0,80)}` : ""}`;
     return { status: null, reason };
@@ -935,7 +1127,7 @@ function classify(resp: any) {
   return { status: null, reason: resp?.ok ? "UNRECOGNIZED_SUCCESS" : `HTTP_${resp?.http_status ?? 0}` };
 }
 
-async function upsertPituInquiryAudit(db: any, row: any, period: string, resp: any, cls: any, validationOverride?: string, reasonOverride?: string) {
+async function upsertPituInquiryAudit(db: any, row: any, period: string, resp: any, cls: any, validationOverride?: string, reasonOverride?: string, metadataOverride?: Record<string, unknown>) {
   const customerData = Array.isArray(row?.customers) ? row.customers[0] : row?.customers;
   const idpel = String(customerData?.id_pelanggan ?? row?.idpel ?? "").trim();
   if (!idpel) return;
@@ -945,6 +1137,7 @@ async function upsertPituInquiryAudit(db: any, row: any, period: string, resp: a
   const localAdmin = localAdminRaw !== undefined && localAdminRaw !== null && Number.isFinite(Number(localAdminRaw))
     ? Math.max(Number(localAdminRaw), 0) : null;
   const calculatedTotal = amount !== null && localAdmin !== null ? Number(amount)+localAdmin : null;
+  const metadata = {provider:resp?.provider ?? configuredProviderLabel(),provider_reason:resp?.provider_reason ?? null,provider_ref_id:resp?.ref_id ?? null,provider_rc:resp?.rc ?? null,provider_disposition:resp?.provider_disposition ?? null,attempts:resp?.attempts ?? null,elapsed_ms:resp?.elapsed_ms ?? null,candidate_type:row?._candidate_type ?? null,normalized_provider_period:cls?.normalized_period ?? normalizeProviderPeriod(cls?.period_raw),stand_meter:cls?.stand_meter ?? null,stand_meter_source_path:cls?.stand_meter_source_path ?? null,stand_meter_candidate_keys:cls?.stand_meter_candidate_keys ?? [],stand_meter_detected:cls?.stand_meter !== undefined && cls?.stand_meter !== null && String(cls?.stand_meter).trim() !== "",penalty_source_path:cls?.penalty_source_path ?? null,penalty_candidates:cls?.penalty_candidates ?? [],...((metadataOverride && typeof metadataOverride === "object") ? metadataOverride : {})};
   try {
     await db.from("pitu_inquiry_audit").upsert({
       period,idpel,customer_id:row?.customer_id ?? null,biller_id:row?.biller_id ?? customerData?.biller_id ?? null,
@@ -956,7 +1149,7 @@ async function upsertPituInquiryAudit(db: any, row: any, period: string, resp: a
       provider_period_raw:cls?.period_raw ?? null,stand_meter:cls?.stand_meter ?? null,provider_amount:amount,provider_admin:admin,provider_penalty:cls?.penalty ?? 0,
       provider_total:cls?.provider_total ?? null,calculated_total:calculatedTotal,
       validation_status:validationOverride || cls?.audit_status || "ERROR",last_queried_at:new Date().toISOString(),
-      metadata:{provider:resp?.provider ?? "PITUCODE",attempts:resp?.attempts ?? null,elapsed_ms:resp?.elapsed_ms ?? null,candidate_type:row?._candidate_type ?? null,normalized_provider_period:cls?.normalized_period ?? normalizeProviderPeriod(cls?.period_raw),stand_meter:cls?.stand_meter ?? null,stand_meter_source_path:cls?.stand_meter_source_path ?? null,stand_meter_candidate_keys:cls?.stand_meter_candidate_keys ?? [],stand_meter_detected:cls?.stand_meter !== undefined && cls?.stand_meter !== null && String(cls?.stand_meter).trim() !== "",penalty_source_path:cls?.penalty_source_path ?? null,penalty_candidates:cls?.penalty_candidates ?? []}
+      metadata
     },{onConflict:"period,idpel"});
   } catch (_) {}
 }
@@ -1523,7 +1716,7 @@ async function filterInquiryCooldown<T extends Record<string, any>>(
   for (let offset = 0; offset < idpels.length; offset += AUDIT_LOOKUP_CHUNK) {
     const slice = idpels.slice(offset, offset + AUDIT_LOOKUP_CHUNK);
     const auditQ = await db.from("pitu_inquiry_audit")
-      .select("idpel,validation_status,provider_reason,last_queried_at")
+      .select("idpel,validation_status,provider_reason,last_queried_at,provider_http_status")
       .eq("period", period)
       .in("idpel", slice);
     if (auditQ.error) throw new Error("inquiry_cooldown_lookup_failed:" + auditQ.error.message);
@@ -1757,7 +1950,7 @@ Deno.serve(async (req) => {
     : (Deno.env.get("PITU_API_KEY") || "");
   if (!pituKey) return json({ error: "PITU_API_KEY_NOT_CONFIGURED" }, 503);
   if (!authorized(req, pituKey)) return json({ error: "unauthorized" }, 401);
-  if (isPituMaintenanceWindowJakarta()) {
+  if (selectedInquiryProvider() === "PITUCODE" && isPituMaintenanceWindowJakarta()) {
     return json({ success: true, maintenance: true, reason: "PituCode daily maintenance window", window: "23:45-00:30 Asia/Jakarta" }, 200);
   }
   // Temporary non-destructive recovery pause to let the Free/Nano instance shed I/O pressure.
@@ -1805,6 +1998,7 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false },
     global: { fetch: dbFetch }
   });
+  pacerDb = db;
   // body sudah diparse di awal handler (untuk seleksi kunci per-lane).
   currentJobDeadlineAt = Date.now() + MAX_JOB_RUNTIME_MS - JOB_DEADLINE_RESERVE_MS;
   if (body.debug_customer_number) {
@@ -1827,6 +2021,10 @@ Deno.serve(async (req) => {
   providerThrottleEvents = 0;
   providerCircuitOpenUntil = 0;
   nextProviderRequestAt = 0;
+  globalPacerFallbacks = 0;
+  providerPauseEvent = null;
+  // Provider-dependent pause events are recorded below per request; resetting here
+  // ensures a previous invocation cannot leak its DigiPro alert into this job.
   const period = /^\d{6}$/.test(body.period || "") ? body.period : new Date().toISOString().slice(0, 7).replace("-", "");
   let limit = Math.min(Math.max(Number(body.max_records) || DEFAULT_LIMIT, 1), DEFAULT_LIMIT);
 
@@ -1860,7 +2058,7 @@ Deno.serve(async (req) => {
   try {
     const stateQ = await db.from("system_configuration")
       .select("config_value")
-      .eq("config_key", ADAPTIVE_STATE_KEY)
+      .eq("config_key", providerAdaptiveStateKey())
       .maybeSingle();
     const state = stateQ.data?.config_value && typeof stateQ.data.config_value === "object" ? stateQ.data.config_value : {};
     const persisted = Number(state?.concurrency_ceiling);
@@ -1873,6 +2071,14 @@ Deno.serve(async (req) => {
     if (Number.isFinite(persistedGap)) adaptiveRequestGapMs = Math.max(MIN_REQUEST_GAP_MS, Math.min(MAX_REQUEST_GAP_MS, Math.floor(persistedGap)));
     const cooldownUntil = Date.parse(String(state?.cooldown_until ?? ""));
     if (Number.isFinite(cooldownUntil) && cooldownUntil > Date.now()) providerCircuitOpenUntil = cooldownUntil;
+    const persistedPause = state?.provider_pause;
+    if (selectedInquiryProvider() === "DIGIPRO" && persistedPause && typeof persistedPause === "object") {
+      const pauseUntil = Date.parse(String((persistedPause as any).pause_until ?? ""));
+      if (Number.isFinite(pauseUntil) && pauseUntil > Date.now()) {
+        providerPauseEvent = persistedPause as ProviderPauseEvent;
+        providerCircuitOpenUntil = Math.max(providerCircuitOpenUntil, pauseUntil);
+      }
+    }
     const pendingQ = isRetryQueuePeriod(period)
       ? await db.from("pitu_sync_retry_queue").select("id", { count: "exact", head: true }).eq("period", RETRY_QUEUE_PERIOD).eq("status", "PENDING").lte("next_retry_at", new Date().toISOString())
       : null;
@@ -1882,6 +2088,20 @@ Deno.serve(async (req) => {
     backpressureActive = false;
     limit = Math.min(limit, SAFE_BATCH_MAX);
   } catch (_) {}
+  // Cooldown persisten (hanya dari degradasi transport nyata) dihormati tanpa
+  // membuat sync_jobs kosong berstatus error; invocation dilewati dengan rapi.
+  if (providerCircuitOpenUntil > Date.now() + 200) {
+    return json({
+      success: true,
+      skipped: true,
+      reason: "provider_cooldown",
+      provider: configuredProviderLabel(),
+      provider_mode: providerModeLabel(),
+      provider_pause: providerPauseEvent,
+      cooldown_until: new Date(providerCircuitOpenUntil).toISOString(),
+      ulp: laneUlp
+    });
+  }
   // Sapuan DEAD hanya di lane 53511 (termasuk saat cron mengirim ulp=53511);
   // lane 53517 tidak menduplikasi. RPC menutup billing PAID lebih dulu,
   // lalu requeue transien hanya bila sehat.
@@ -2006,7 +2226,7 @@ Deno.serve(async (req) => {
                 routing_reason: "SEPTEMBER_DUE_RETRY_FAIRNESS",
                 updated_at: new Date().toISOString()
               },
-              description: "Persistent fair cursor for PituCode Round Robin across priority usernames.",
+              description: `Persistent fair cursor for ${configuredProviderLabel()} Round Robin across priority usernames.`,
               is_active: true,
               updated_at: new Date().toISOString()
             }, { onConflict: "config_key" });
@@ -2048,7 +2268,7 @@ Deno.serve(async (req) => {
           reset_at: resetAt,
           stale_reference: heartbeatRaw ? "last_heartbeat_at" : "started_at",
           concurrency: MAX_CONCURRENCY,
-          request_timeout_ms: REQUEST_TIMEOUT_MS,
+          request_timeout_ms: providerRequestTimeoutMs(),
           max_job_runtime_ms: MAX_JOB_RUNTIME_MS
         }
       })
@@ -2069,7 +2289,7 @@ Deno.serve(async (req) => {
     .some((c: any) => laneOfRunning(c.metadata) === activeLane);
   if (runningSameLane) return json({ success: true, skipped: true, reason: "already_running", lane: activeLane });
 
-  const created = await db.from("sync_jobs").insert({ job_type: "PITU_PLN_STATUS", source: "PituCode", status: "RUNNING", started_at: new Date().toISOString(), period, scope: requestedBiller ? `BILLER:${requestedBiller}` : (laneUlp ? `ULP:${laneUlp}` : "SYSTEM_PRIORITY_ONLY"), metadata: { provider: configuredProviderLabel(), provider_mode: providerModeLabel(), mode: "DIRECT_BILLING_STATUS", admin_policy: "PRESERVE_BILLER_DATABASE", concurrency: MAX_CONCURRENCY, limit, request_timeout_ms: REQUEST_TIMEOUT_MS, adaptive_rate_control: "CIRCUIT_BREAKER_BACKPRESSURE", biller_username: requestedBiller, priority_only: PRIORITY_ONLY, priority_usernames: priorityUsernames, priority_status_filter: "UNPAID", priority_max_per_batch: PRIORITY_MAX_PER_BATCH, retry_only: retryOnly, ulp: laneUlp } }).select("id").single();
+  const created = await db.from("sync_jobs").insert({ job_type: "PITU_PLN_STATUS", source: configuredProviderLabel(), status: "RUNNING", started_at: new Date().toISOString(), period, scope: requestedBiller ? `BILLER:${requestedBiller}` : (laneUlp ? `ULP:${laneUlp}` : "SYSTEM_PRIORITY_ONLY"), metadata: { provider: configuredProviderLabel(), provider_mode: providerModeLabel(), mode: "DIRECT_BILLING_STATUS", admin_policy: "PRESERVE_BILLER_DATABASE", concurrency: MAX_CONCURRENCY, limit, request_timeout_ms: providerRequestTimeoutMs(), adaptive_rate_control: "CIRCUIT_BREAKER_BACKPRESSURE", biller_username: requestedBiller, priority_only: PRIORITY_ONLY, priority_usernames: priorityUsernames, priority_status_filter: "UNPAID", priority_max_per_batch: PRIORITY_MAX_PER_BATCH, retry_only: retryOnly, ulp: laneUlp } }).select("id").single();
   if (created.error) return json({ error: "job_create_failed", detail: created.error.message }, 500);
   const jobId = created.data.id;
   const jobStartedAt = Date.now();
@@ -2081,6 +2301,7 @@ Deno.serve(async (req) => {
   let selectionMs = 0, providerElapsedMs = 0, finalizeMs = 0;
   let nonPrioritySkipped = 0;
   let versionConflicts = 0;
+  let carryCloseDeferredCount = 0;
   let revalidatedImports = 0, createdMissingBillings = 0, paidNominalRecoveryCandidates = 0;
   let budgetExceeded = false;
   const heartbeatMetadata = {
@@ -2090,7 +2311,7 @@ Deno.serve(async (req) => {
     admin_policy: "PRESERVE_BILLER_DATABASE",
     concurrency: MAX_CONCURRENCY,
     limit,
-    request_timeout_ms: REQUEST_TIMEOUT_MS,
+    request_timeout_ms: providerRequestTimeoutMs(),
     adaptive_rate_control: "CIRCUIT_BREAKER_BACKPRESSURE",
     biller_username: requestedBiller,
     priority_only: PRIORITY_ONLY,
@@ -2116,7 +2337,7 @@ Deno.serve(async (req) => {
   const heartbeat = async () => {
     try {
       const hb = await db.from("sync_jobs")
-        .update({ metadata: { ...heartbeatMetadata, provider: effectiveProviderLabel(), provider_mode: providerModeLabel(), provider_breakdown: providerBreakdown(), last_heartbeat_at: new Date().toISOString() } })
+        .update({ metadata: { ...heartbeatMetadata, provider: effectiveProviderLabel(), provider_mode: providerModeLabel(), provider_breakdown: providerBreakdown(), provider_pause: providerPauseEvent, last_heartbeat_at: new Date().toISOString() } })
         .eq("id", jobId)
         .eq("status", "RUNNING");
       if (hb.error) {
@@ -2220,7 +2441,7 @@ Deno.serve(async (req) => {
       const retryBillingMap = new Map<string, any>();
       if (retryBillingIds.length) {
         const rb = await db.from("billings")
-          .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya)")
+          .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya)")
           .in("id", retryBillingIds);
         if (rb.error) throw new Error("retry_billing_lookup_failed:" + rb.error.message);
         for (const r of (rb.data || [])) retryBillingMap.set(String(r.id), r);
@@ -2355,7 +2576,7 @@ Deno.serve(async (req) => {
               perUserLimit + Math.min(blockedForUser + 2, CANDIDATE_FETCH_OVERSCAN),
             );
             let userQuery = db.from("billings")
-              .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya)", { count: "exact" })
+              .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya)", { count: "exact" })
               .eq("period", period)
               .eq("status", "UNPAID")
               .eq("biller_id", username)
@@ -2436,7 +2657,7 @@ Deno.serve(async (req) => {
         rows.push(...retryPicked);
         // Reserve a small share for verified missing-billing inquiries on the current period.
         // Existing UNPAID billing checks still run first; billing rows are created only after
-        // a successful, validated PituCode response. This prevents existing rows from consuming
+        // a successful, validated provider response. This prevents existing rows from consuming
         // every slot and starving new priority customers without changing existing billing data.
         // MISSING_BILLING_SHARE is a percentage, not a count of rows.
         // Keep the existing-billing lane available even when batch size is below 28.
@@ -2667,7 +2888,7 @@ Deno.serve(async (req) => {
         const retryIds=(retryRowsOrdered||[]).map((x:any)=>String(x.billing_id)).filter(Boolean);
         if(retryIds.length){
           const rb=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
             .in("id",retryIds).eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller);
           if(rb.error) throw new Error("september_retry_billing_lookup_failed:"+rb.error.message);
           const retryMap=new Map<string,any>((rb.data||[]).map((x:any)=>[String(x.id),x]));
@@ -2693,7 +2914,7 @@ Deno.serve(async (req) => {
 
         for(let pass=0; pass<maxScanPasses && rows.length<limit; pass++){
           let q=db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
             .eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller)
             .eq("customers.status","ACTIVE")
             .order("id_pelanggan",{ascending:true,referencedTable:"customers"})
@@ -2768,7 +2989,7 @@ Deno.serve(async (req) => {
         const retryIds=(retryQ.data||[]).map((x:any)=>String(x.billing_id)).filter(Boolean);
         if(retryIds.length){
           const rb=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
             .in("id",retryIds).eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller);
           if(rb.error) throw new Error("historical_retry_billing_lookup_failed:"+rb.error.message);
           const retryMap=new Map<string,any>((rb.data||[]).map((x:any)=>[String(x.id),x]));
@@ -2786,7 +3007,7 @@ Deno.serve(async (req) => {
         if(rows.length<limit){
           const seen=new Set(rows.map((r:any)=>String(r.id)));
           const regular=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
             .eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller)
             .eq("customers.status","ACTIVE").eq("customers.biller_id",requestedBiller)
             .order("synced_at",{ascending:true,nullsFirst:true}).order("id",{ascending:true})
@@ -2824,7 +3045,7 @@ Deno.serve(async (req) => {
         const retryIds=(retryQ.data||[]).map((x:any)=>String(x.billing_id)).filter(Boolean);
         if(retryIds.length){
           const rb=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya)")
             .in("id",retryIds).eq("biller_id",requestedBiller);
           if(rb.error) throw new Error("requested_retry_billing_lookup_failed:"+rb.error.message);
           const retryMap=new Map<string,any>((rb.data||[]).map((x:any)=>[String(x.id),x]));
@@ -2858,7 +3079,7 @@ Deno.serve(async (req) => {
         if(!missingOnly && rows.length<limit){
           const seen=new Set(rows.map((r:any)=>String(r.id)));
           const regular=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya,rbm_code)")
             .eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller)
             .eq("customers.status","ACTIVE").eq("customers.biller_id",requestedBiller)
             .order("synced_at",{ascending:true,nullsFirst:true}).order("id",{ascending:true})
@@ -2882,8 +3103,8 @@ Deno.serve(async (req) => {
           const retryIdpels=Object.entries(missingRetryState)
             .filter(([_,v]:any)=> {
               // Baris terminal lama yang tersimpan sebagai PROVIDER_HTTP_200
-              // berasal dari klasifikasi generik sebelum kode IAK dipetakan.
-              // Buka kembali supaya kode 10 (tagihan belum terbit) bisa dicoba.
+              // berasal dari klasifikasi generik sebelum kode provider dipetakan.
+              // Buka kembali supaya tagihan yang belum terbit bisa dicoba.
               const legacyMisclassified = String(v?.last_error || "") === "PROVIDER_HTTP_200";
               if (v?.terminal && !legacyMisclassified) return false;
               if (v?.period && String(v.period) !== period) return false;
@@ -2978,7 +3199,7 @@ Deno.serve(async (req) => {
               await db.from("system_configuration").upsert({
                 config_key:cursorKey,
                 config_value:{last_idpel:nextCursor,updated_at:nowIso},
-                description:"PituCode missing-billing scan cursor for requested priority biller.",
+                description:`${configuredProviderLabel()} missing-billing scan cursor for requested priority biller.`,
                 is_active:true,updated_at:nowIso
               },{onConflict:"config_key"});
             }
@@ -2986,7 +3207,7 @@ Deno.serve(async (req) => {
         }
       } else {
         const imported=await db.from("billings")
-          .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya)")
+          .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya)")
           .eq("period",period).eq("source","IMPORT").eq("biller_id",requestedBiller).eq("customers.status","ACTIVE")
           .eq("customers.biller_id",requestedBiller)
           .order("synced_at",{ascending:true,nullsFirst:true}).order("id",{ascending:true}).limit(limit);
@@ -2995,7 +3216,7 @@ Deno.serve(async (req) => {
 
         if(rows.length<limit){
           const regular=await db.from("billings")
-            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,version,customers!inner(id_pelanggan,status,biller_id,daya)")
+            .select("id,customer_id,period,status,amount,admin_bank,synced_at,source,biller_id,ulp_id,rbm_code,external_reference,due_date,category,penalty,irisan_kind,version,customers!inner(id_pelanggan,status,biller_id,daya)")
             .eq("period",period).eq("status","UNPAID").eq("biller_id",requestedBiller).eq("customers.status","ACTIVE")
             .eq("customers.biller_id",requestedBiller)
             .order("synced_at",{ascending:true,nullsFirst:true}).order("id",{ascending:true}).limit(limit-rows.length);
@@ -3055,13 +3276,41 @@ let nextIndex = 0;
         const providerCategory = providerClassification.category;
         const irisanKind = providerClassification.kind;
         const providerMonths = providerClassification.months ?? providerMonthCount(cls);
-        await upsertPituInquiryAudit(db,row,period,r,cls);
-        if (!cls.status) {
+        // Pembayaran di luar DigiPro terdeteksi sebagai RC 22. Untuk billing
+        // UNPAID yang sudah ada dengan nominal lokal valid, 1x RC 22 = PAID
+        // eksternal (fail-closed untuk missing billing / nominal tidak valid).
+        const rc22ExternalPaid = isDigiProRc22ExternalPaidCandidate({
+          provider: (r as any).provider,
+          reason: cls.reason,
+          candidateType: row._candidate_type,
+          status: row.status,
+          amount: row.amount,
+          period: row.period ?? period,
+          targetPeriod: period,
+        });
+        if (rc22ExternalPaid) {
+          await upsertPituInquiryAudit(
+            db, row, period, r, cls,
+            "PAID",
+            DIGIPRO_RC22_EXTERNAL_PAID_REASON,
+            buildDigiProRc22ExternalPaidAuditMetadata({ amount: row.amount, period, idpel }),
+          );
+        } else {
+          await upsertPituInquiryAudit(db,row,period,r,cls);
+        }
+        if (!cls.status && !rc22ExternalPaid) {
           const errorType = cls.reason;
-          // `10 BILL IS NOT AVAILABLE` adalah keadaan normal di awal periode,
-          // bukan kegagalan operasional. Tetap dicatat di audit, tetapi tidak
-          // dihitung sebagai error atau ditulis ke sync_error_logs.
-          const benignNoBill = errorType === "PROVIDER_BILL_NOT_AVAILABLE";
+          // Alasan akun/konfigurasi & bug payload sistemik DigiPro mem-pause
+          // provider + alert (idempotent; adapter biasanya sudah memanggil ini).
+          if (typeof errorType === "string" && errorType.startsWith("DIGIPRO_")) {
+            pauseDigiProProviderIfNeeded(errorType, r);
+          }
+          // `10 BILL IS NOT AVAILABLE` (PituCode/IAK) dan RC 22 DigiPro
+          // `BILL_NOT_AVAILABLE` adalah keadaan normal di awal periode, bukan
+          // kegagalan operasional. Tetap dicatat di audit, tetapi tidak dihitung
+          // sebagai error atau ditulis ke sync_error_logs.
+          const benignNoBill = errorType === "PROVIDER_BILL_NOT_AVAILABLE"
+            || errorType === DIGIPRO_RC_REASONS["22"];
           if (benignNoBill) noBill++; else errors++;
           const errorMessage = JSON.stringify({http_status:r.http_status,ok:r.ok,timeout:Boolean(r.timeout),attempts:r.attempts??null,elapsed_ms:r.elapsed_ms??null,classification:cls,top_status:r.data?.status??null,provider_http_status:r.data?.http_status??null,rescode:r.data?.rescode??null,detail_code:r.data?.detail?.code??null,message:r.data?.message??null,candidate_type:row._candidate_type??null});
           if (!benignNoBill) {
@@ -3187,7 +3436,7 @@ let nextIndex = 0;
             const retryState = await upsertMissingRetryState(db, period, String(row.biller_id || ""), idpel, "PROVIDER_AMOUNT_UNAVAILABLE", true, 300);
             await upsertPituInquiryAudit(db, row, period, r, cls, "ERROR", "PROVIDER_AMOUNT_UNAVAILABLE");
             await safeErrorLog(db, jobId, "MISSING:" + idpel, "PROVIDER_AMOUNT_UNAVAILABLE",
-              "PituCode returned an unpaid status without a positive nominal. No billing row was created. " +
+              `${configuredProviderLabel()} returned an unpaid status without a positive nominal. No billing row was created. ` +
               JSON.stringify(retryState));
             continue;
           }
@@ -3198,7 +3447,7 @@ let nextIndex = 0;
           const monthlyPenalty = monthlyPenaltyForDaya(daya, amount);
           const existingPenalty = Math.max(Number(row.penalty) || 0, 0);
           const providerPenalty = Math.max(Number(cls.penalty) || 0, 0);
-          // PituCode `jumlah_tagihan_excl_fee` is the official consolidated total for
+          // Provider `jumlah_tagihan_excl_fee` is the official consolidated total for
           // IRISAN_MURNI. The old day-based heuristic added a second 6.000/10.000/20.000
           // penalty on top of that amount, so the app was over the PLN Mobile total.
           // Keep the legacy 202609 master-derived penalty only; 202610+ must be zero.
@@ -3251,6 +3500,36 @@ let nextIndex = 0;
             if (cls.status === "PAID") paid++; else unpaid++;
             await clearMissingRetryState(db, String(row.biller_id || ""), idpel);
           }
+        } else if (rc22ExternalPaid) {
+          // PAID eksternal: field finansial (amount/admin_bank/penalty/category/
+          // irisan_kind) dipertahankan apa adanya dari billing lokal. IRISAN_CARRY
+          // tetap ditutup oleh job 30 berdasarkan audit PAID di atas.
+          const existingCarry = String(row.irisan_kind ?? "").trim().toUpperCase() === "IRISAN_CARRY";
+          if (existingCarry) {
+            carryCloseDeferredCount++;
+          } else {
+            const writeResult = await applyBillingWriteRpc(db, {
+              billingId: String(row.id),
+              expectedVersion: row.version,
+              patch: buildDigiProRc22ExternalPaidPatch(now),
+              jobId,
+              reason: "DIGIPRO_RC22_EXTERNAL_PAID",
+              allowPaidOverride: false,
+            });
+            if (!writeResult.ok) {
+              if (writeResult.code === "VERSION_CONFLICT") {
+                versionConflicts++;
+                continue;
+              }
+              errors++;
+              const dbErrorMessage = String(writeResult.message || writeResult.code || "database update rejected");
+              await safeErrorLog(db, jobId, String(row.id), "DB_UPDATE", dbErrorMessage);
+              continue;
+            }
+            updated++;
+            paid++;
+            if (row._candidate_type === "IMPORT_REVALIDATION") revalidatedImports++;
+          }
         } else {
           const existingPaid = String(row.status ?? "").toUpperCase() === "PAID";
           // PAID without any nominal is an unverified provider claim (often a
@@ -3261,7 +3540,7 @@ let nextIndex = 0;
           if (existingPaid && cls.status === "UNPAID" && !demoteUnverifiedPaid) {
             errors++;
             await upsertPituInquiryAudit(db,row,period,r,cls,"REJECTED","PAID_STICKY_PROVIDER_UNPAID");
-            await safeErrorLog(db,jobId,String(row.id),"PAID_STICKY_CONFLICT","Existing billing is PAID but PituCode returned UNPAID; financial values were preserved.");
+            await safeErrorLog(db,jobId,String(row.id),"PAID_STICKY_CONFLICT",`Existing billing is PAID but ${configuredProviderLabel()} returned UNPAID; financial values were preserved.`);
             continue;
           }
           const baseAmount = Math.max(Number(cls.amount) || Number(row.amount) || 0, 0);
@@ -3353,7 +3632,7 @@ let nextIndex = 0;
               update.amount = null; update.nominal_status = "UNAVAILABLE"; update.nominal_source = null; queuePaidNominalRecovery = true;
             }
             update.nominal_checked_at = now;
-            // PituCode admin is audit-only. Billing/admin values remain sourced
+            // Provider admin is audit-only. Billing/admin values remain sourced
             // from the trusted local recovery source and never from the provider.
             update.admin_bank = recovered.admin;
             update.penalty = 0;
@@ -3371,6 +3650,32 @@ let nextIndex = 0;
             update.penalty = 0;
           }
 
+          // Existing IRISAN_CARRY rows are guarded receivables: a normal refresh
+          // may only keep them UNPAID with unchanged amount/penalty (penalty is
+          // always 0). Provider-paid closure and provider-amount alignment are
+          // owned by the dedicated superuser cron jobs (every minute) using the
+          // audit already written above; calling apply_billing_write for those
+          // transitions is rejected by the DB guard and must not count as a job
+          // error. Other fields (category, syc, due_date) still refresh safely.
+          const existingCarry = String(row.irisan_kind ?? "").trim().toUpperCase() === "IRISAN_CARRY";
+          let deferCarryClose = false;
+          if (existingCarry) {
+            if (cls.status === "PAID") {
+              deferCarryClose = true;
+            } else if (cls.status === "UNPAID") {
+              update.status = "UNPAID";
+              update.irisan_kind = "IRISAN_CARRY";
+              update.amount = Number(row.amount);
+              update.penalty = Number(row.penalty || 0);
+              if (String(update.category ?? "").toUpperCase() === "IRISAN") {
+                update.category = String(row.category || "KOREKTIF");
+              }
+            }
+          }
+
+          if (deferCarryClose) {
+            carryCloseDeferredCount++;
+          } else {
           const writeResult = await applyBillingWriteRpc(db, {
             billingId: String(row.id),
             expectedVersion: row.version,
@@ -3395,6 +3700,7 @@ let nextIndex = 0;
           if (queuePaidNominalRecovery) {
             try { await enqueuePaidNominalRecovery(db, {period,idpel,customer_id:row.customer_id,biller_id:row.biller_id,billing_id:row.id,last_error:"PAID_NO_AMOUNT",delay_minutes:30}); }
             catch(queueError) { errors++; await safeErrorLog(db,jobId,String(row.id),"PAID_NOMINAL_QUEUE_INSERT",String(queueError)); }
+          }
           }
         }
         if (row._retry_id) {
@@ -3597,66 +3903,90 @@ let nextIndex = 0;
     const finalErrorCount = errors + (budgetExceeded ? 1 : 0);
 
     const providerThrottleCount = providerOutcomeCounts.timeout + providerOutcomeCounts.http429 + providerOutcomeCounts.http5xx;
-    // Penilaian dilakukan per batch. Batch kecil (limit 4) tidak boleh dianggap
-    // degradasi hanya karena satu timeout; rasio sukses yang menentukan.
+    // Penilaian dilakukan per batch. Batch kecil tidak boleh dianggap degradasi
+    // hanya karena satu timeout; rasio sukses transport yang menentukan.
     const completedCount = providerOutcomeCounts.success + providerOutcomeCounts.timeout +
       providerOutcomeCounts.http429 + providerOutcomeCounts.http5xx + providerOutcomeCounts.otherError;
-    const successRatio = completedCount > 0 ? providerOutcomeCounts.success / completedCount : 1;
+    const had429 = providerOutcomeCounts.http429 > 0;
+    // 429 adalah batas kuota kunci tunggal, bukan outage provider. Ia ditangani
+    // oleh pacer global + pendinginan singkat; jangan ikut menciutkan batch atau
+    // memberi cooldown 60 detik yang membuat job berikutnya kosong/error.
+    const transportFailureCount = providerOutcomeCounts.timeout + providerOutcomeCounts.http5xx;
+    const transportFailures = transportFailureCount + providerOutcomeCounts.otherError;
+    const transportCompleted = providerOutcomeCounts.success + transportFailures;
+    const transportSuccessRatio = transportCompleted > 0
+      ? providerOutcomeCounts.success / transportCompleted
+      : 1;
     const recoveredMinorDegradation =
-      completedCount >= 3 &&
-      providerOutcomeCounts.http429 === 0 &&
+      transportCompleted >= 3 &&
+      !had429 &&
       providerOutcomeCounts.success >= 3 &&
-      successRatio >= 0.7;
+      transportSuccessRatio >= 0.7;
     const repeatedProviderDegradation =
-      providerOutcomeCounts.http429 > 0 ||
-      (completedCount >= 3 && successRatio < 0.5) ||
-      (providerOutcomeCounts.timeout + providerOutcomeCounts.http5xx >= 3) ||
+      (transportCompleted >= 3 && transportSuccessRatio < 0.5) ||
+      transportFailureCount >= 3 ||
       // Batch kecil (2 baris) tidak boleh langsung dihukum karena satu timeout
       // yang diselingi sukses. Cooldown hanya untuk batch tanpa sukses atau
       // mayoritas gagal.
-      (providerThrottleEvents >= 1 && providerOutcomeCounts.success === 0 && completedCount >= 2) ||
-      (providerThrottleEvents >= 2 && successRatio < 0.5);
+      (transportFailureCount >= 1 && providerOutcomeCounts.success === 0 && transportCompleted >= 2);
     const runtimeMs = Date.now() - jobStartedAt;
-    const nextAdaptiveCeiling = repeatedProviderDegradation || budgetExceeded
+    // Budget habis (deadline/circuit) BUKAN degradasi provider. Mencampurnya
+    // dengan penalti provider membuat umpan-balik: gap naik, batch menyusut,
+    // job makin sering menyentuh deadline. Hanya degradasi provider nyata yang
+    // mengubah gap/ceiling; budget sehat mempertahankan kecepatan dan batch
+    // pulih pada siklus bersih berikutnya.
+    const nextAdaptiveCeiling = repeatedProviderDegradation
       ? Math.max(MIN_CONCURRENCY, Math.min(adaptiveConcurrency, MAX_CONCURRENCY - 1))
       : Math.min(MAX_CONCURRENCY, Math.max(adaptiveConcurrency, INITIAL_CONCURRENCY));
-    const nextRequestGapMs = recoveredMinorDegradation
-      ? Math.max(MIN_REQUEST_GAP_MS, adaptiveRequestGapMs - 750)
-      : (repeatedProviderDegradation || budgetExceeded
-          ? Math.min(MAX_REQUEST_GAP_MS, Math.max(adaptiveRequestGapMs + 1000, 3000))
-          : Math.max(MIN_REQUEST_GAP_MS, adaptiveRequestGapMs - 500));
-    // Batch hanya dipotong saat degradasi nyata, dan tidak langsung separuh.
-    // Batch bersih langsung kembali ke ceiling standar.
+    const nextRequestGapMs = repeatedProviderDegradation
+      ? Math.min(MAX_REQUEST_GAP_MS, Math.max(adaptiveRequestGapMs + 1000, 3000))
+      : (had429
+          ? Math.min(MAX_REQUEST_GAP_MS, Math.max(adaptiveRequestGapMs + 500, 3000))
+          : ((recoveredMinorDegradation && !budgetExceeded)
+              ? Math.max(MIN_REQUEST_GAP_MS, adaptiveRequestGapMs - 750)
+              : Math.max(MIN_REQUEST_GAP_MS, adaptiveRequestGapMs - 500)));
+    // Batch hanya dipotong saat degradasi transport nyata, dan tidak langsung separuh.
+    // Budget sehat tanpa percobaan (semua baris di-skip circuit/deadline)
+    // mempertahankan limit; budget sehat dengan sebagian baris diproses hanya
+    // memangkas ringan dengan lantai SAFE_BATCH_MIN agar tidak pernah terjebak batch kecil.
     const nextBatchLimit = (!requestedBiller && !retryOnly)
       ? (repeatedProviderDegradation
           ? Math.max(SAFE_BATCH_MIN, Math.floor(limit * 0.75))
           : (budgetExceeded
-            ? Math.min(DEFAULT_LIMIT, Math.max(SAFE_BATCH_MIN, Math.floor(processed * 1.4) + 2))
+            ? (completedCount > 0
+                ? Math.min(limit, DEFAULT_LIMIT, Math.max(SAFE_BATCH_MIN, Math.floor(processed * 1.4) + 2))
+                : Math.min(SAFE_BATCH_MAX, limit))
             : Math.min(SAFE_BATCH_MAX, DEFAULT_LIMIT)))
       : Math.min(SAFE_BATCH_MAX, DEFAULT_LIMIT);
     // Jangan hapus cooldown yang masih aktif hanya karena batch ini seluruhnya
-    // di-skip oleh circuit. Tanpa ini, invocation berikutnya langsung memprobe
-    // provider yang masih degraded.
+    // di-skip oleh circuit. Cooldown panjang hanya untuk degradasi transport;
+    // 429 cukup memakai sisa pendinginan singkat circuit lokal.
     const adaptiveCooldownUntil = repeatedProviderDegradation
-      ? new Date(Date.now() + Math.min(CIRCUIT_COOLDOWN_MS, 60000)).toISOString()
+      ? new Date(Date.now() + PERSISTED_DEGRADATION_COOLDOWN_MS).toISOString()
       : (providerCircuitOpenUntil > Date.now()
           ? new Date(providerCircuitOpenUntil).toISOString()
           : null);
-    await db.from("system_configuration").upsert({
-      config_key: ADAPTIVE_STATE_KEY,
+    const adaptiveUpsert = await db.from("system_configuration").upsert({
+      config_key: providerAdaptiveStateKey(),
       config_value: {
+        provider: configuredProviderLabel(),
         concurrency_ceiling: nextAdaptiveCeiling,
         request_gap_ms: nextRequestGapMs,
         batch_limit: nextBatchLimit,
         cooldown_until: adaptiveCooldownUntil,
+        provider_pause: providerPauseEvent,
         last_provider_throttle_count: providerThrottleCount,
         last_outcomes: providerOutcomeCounts,
         updated_at: new Date().toISOString()
       },
-      description: "Persistent adaptive PituCode throughput state with circuit breaker/backpressure.",
+      description: `Persistent adaptive ${configuredProviderLabel()} throughput state with circuit breaker/backpressure.`,
       is_active: true,
       updated_at: new Date().toISOString()
     }, { onConflict: "config_key" });
+    if (adaptiveUpsert?.error) {
+      console.error("ADAPTIVE_STATE_UPSERT_FAILED", JSON.stringify(adaptiveUpsert.error));
+      await safeErrorLog(db, jobId, "ADAPTIVE_STATE", "ADAPTIVE_STATE_UPSERT_FAILED", JSON.stringify(adaptiveUpsert.error));
+    }
     const roundRobinScope = (!requestedBiller && PRIORITY_ONLY && roundRobinNextUsername)
       ? `SYSTEM_PRIORITY_ROUND_ROBIN:${roundRobinNextUsername}`
       : (requestedBiller ? `BILLER:${requestedBiller}` : "SYSTEM_PRIORITY_ONLY");
@@ -3672,6 +4002,7 @@ let nextIndex = 0;
         provider: effectiveProviderLabel(),
         provider_mode: providerModeLabel(),
         provider_breakdown: providerBreakdown(),
+        provider_pause: providerPauseEvent,
         mode: "DIRECT_BILLING_STATUS",
         category_policy: "PROVIDER_PERIOD_RAW_PRIORITY",
         admin_policy: "PRESERVE_BILLER_DATABASE",
@@ -3691,10 +4022,19 @@ let nextIndex = 0;
         candidate_fetch_overscan: CANDIDATE_FETCH_OVERSCAN,
         row_processing_concurrency: ROW_PROCESSING_CONCURRENCY,
         provider_max_in_flight: providerMaxInFlight,
+        adaptive_concurrency_final: adaptiveConcurrency,
+        adaptive_request_gap_ms: adaptiveRequestGapMs,
+        adaptive_next_ceiling: nextAdaptiveCeiling,
+        adaptive_next_request_gap_ms: nextRequestGapMs,
+        adaptive_next_batch_limit: nextBatchLimit,
+        provider_outcomes: providerOutcomeCounts,
+        provider_throttle_events: providerThrottleEvents,
+        pacer_fallbacks: globalPacerFallbacks,
         runtime_ms: Date.now() - jobStartedAt,
         cooldown_skipped: cooldownSkipped,
         non_priority_skipped: nonPrioritySkipped,
         version_conflicts: versionConflicts,
+        carry_close_deferred: carryCloseDeferredCount,
         paid_nominal_recovery_processed: paidNominalRecovery.processed,
         paid_nominal_recovery_resolved: paidNominalRecovery.resolved,
         paid_nominal_recovery_deferred: paidNominalRecovery.deferred,
@@ -3718,7 +4058,7 @@ let nextIndex = 0;
         missing_provider_400_cooldown_minutes: MISSING_PROVIDER_400_COOLDOWN_MINUTES,
         recovery_400_cooldown_minutes: RECOVERY_400_COOLDOWN_MINUTES,
         recovery_idpels: RECOVERY_IDPELS,
-        request_timeout_ms: REQUEST_TIMEOUT_MS,
+        request_timeout_ms: providerRequestTimeoutMs(),
         adaptive_rate_control: "CIRCUIT_BREAKER_BACKPRESSURE",
         biller_username: requestedBiller,
         priority_usernames: priorityUsernames,
@@ -3750,10 +4090,35 @@ let nextIndex = 0;
         round_robin_strategy: (!requestedBiller && PRIORITY_ONLY) ? "FAIR_INTERLEAVE_ALL_USERS" : null
       }
     }).eq("id", jobId);
-    return json({ success:true, provider:effectiveProviderLabel(), provider_mode:providerModeLabel(), provider_breakdown:providerBreakdown(), period, processed, updated, paid, unpaid, errors, no_bill:noBill, cooldown_skipped:cooldownSkipped, non_priority_skipped:nonPrioritySkipped, version_conflicts:versionConflicts, budget_exhausted:budgetExceeded, max_job_runtime_ms:MAX_JOB_RUNTIME_MS, concurrency:MAX_CONCURRENCY, retry_429:retry429, timeouts, retry_queue_enqueued:errors, dead_paid_closed:deadSweepResult.paid_closed, dead_transient_requeued:deadSweepResult.requeued, dead_requeue_enabled:deadSweepResult.requeue_enabled, dead_requeue_health:deadSweepResult.requeue_health, dead_retry_sweep_error:deadSweepResult.error, retry_queue_max_attempts:RETRY_MAX_ATTEMPTS, retry_queue_reserve_per_batch:RETRY_RESERVE_PER_BATCH, fair_max_per_user_per_batch:FAIR_MAX_PER_USER_PER_BATCH, revalidated_imports:revalidatedImports, created_missing_billings:createdMissingBillings, paid_nominal_backfilled_from_local_sources:paidNominalBackfilled, paid_nominal_recovery:paidNominalRecovery, legacy_unpaid_zero_amounts_backfilled_from_provider:legacyUnpaidNominalBackfilled, import_revalidation_share:IMPORT_REVALIDATION_SHARE, missing_billing_share:MISSING_BILLING_SHARE, missing_scan_window:MISSING_SCAN_WINDOW, missing_provider_400_cooldown_minutes:MISSING_PROVIDER_400_COOLDOWN_MINUTES, import_revalidation_candidates:importRevalidationCandidates, missing_billing_candidates:missingBillingCandidates, biller_username:requestedBiller, priority_usernames:priorityUsernames, priority_status_filter:"UNPAID", priority_max_per_batch:PRIORITY_MAX_PER_BATCH, request_timeout_ms:REQUEST_TIMEOUT_MS, inter_request_gap_ms:0, admin_policy:"PRESERVE_BILLER_DATABASE", selection_mode:(!requestedBiller && PRIORITY_ONLY) ? "FAIR_INTERLEAVE_ALL_USERS" : "REQUESTED_BILLER", round_robin_start_username:(!requestedBiller && PRIORITY_ONLY) ? priorityUsernames[roundRobinStartIndex] : null, round_robin_next_username:(!requestedBiller && PRIORITY_ONLY) ? roundRobinNextUsername : null, round_robin_cycle_started_at:(!requestedBiller && PRIORITY_ONLY) ? roundRobinCycleStartedAt : null, round_robin_distribution:(!requestedBiller && PRIORITY_ONLY) ? roundRobinDistribution : null, round_robin_mode:(!requestedBiller && PRIORITY_ONLY) });
+    return json({ success:true, provider:effectiveProviderLabel(), provider_mode:providerModeLabel(), provider_breakdown:providerBreakdown(), period, processed, updated, paid, unpaid, errors, no_bill:noBill, cooldown_skipped:cooldownSkipped, non_priority_skipped:nonPrioritySkipped, version_conflicts:versionConflicts, budget_exhausted:budgetExceeded, max_job_runtime_ms:MAX_JOB_RUNTIME_MS, concurrency:MAX_CONCURRENCY, retry_429:retry429, timeouts, retry_queue_enqueued:errors, dead_paid_closed:deadSweepResult.paid_closed, dead_transient_requeued:deadSweepResult.requeued, dead_requeue_enabled:deadSweepResult.requeue_enabled, dead_requeue_health:deadSweepResult.requeue_health, dead_retry_sweep_error:deadSweepResult.error, retry_queue_max_attempts:RETRY_MAX_ATTEMPTS, retry_queue_reserve_per_batch:RETRY_RESERVE_PER_BATCH, fair_max_per_user_per_batch:FAIR_MAX_PER_USER_PER_BATCH, revalidated_imports:revalidatedImports, created_missing_billings:createdMissingBillings, paid_nominal_backfilled_from_local_sources:paidNominalBackfilled, paid_nominal_recovery:paidNominalRecovery, legacy_unpaid_zero_amounts_backfilled_from_provider:legacyUnpaidNominalBackfilled, import_revalidation_share:IMPORT_REVALIDATION_SHARE, missing_billing_share:MISSING_BILLING_SHARE, missing_scan_window:MISSING_SCAN_WINDOW, missing_provider_400_cooldown_minutes:MISSING_PROVIDER_400_COOLDOWN_MINUTES, import_revalidation_candidates:importRevalidationCandidates, missing_billing_candidates:missingBillingCandidates, biller_username:requestedBiller, priority_usernames:priorityUsernames, priority_status_filter:"UNPAID", priority_max_per_batch:PRIORITY_MAX_PER_BATCH, request_timeout_ms:providerRequestTimeoutMs(), inter_request_gap_ms:0, admin_policy:"PRESERVE_BILLER_DATABASE", selection_mode:(!requestedBiller && PRIORITY_ONLY) ? "FAIR_INTERLEAVE_ALL_USERS" : "REQUESTED_BILLER", round_robin_start_username:(!requestedBiller && PRIORITY_ONLY) ? priorityUsernames[roundRobinStartIndex] : null, round_robin_next_username:(!requestedBiller && PRIORITY_ONLY) ? roundRobinNextUsername : null, round_robin_cycle_started_at:(!requestedBiller && PRIORITY_ONLY) ? roundRobinCycleStartedAt : null, round_robin_distribution:(!requestedBiller && PRIORITY_ONLY) ? roundRobinDistribution : null, round_robin_mode:(!requestedBiller && PRIORITY_ONLY), provider_pause:providerPauseEvent });
   } catch (e) {
     if (heartbeatTimer !== undefined) clearInterval(heartbeatTimer);
-    await db.from("sync_jobs").update({ status:"FAILED", completed_at:new Date().toISOString(), error_count:1, metadata:{provider:effectiveProviderLabel(), provider_mode:providerModeLabel(), provider_breakdown:providerBreakdown(), mode:"DIRECT_BILLING_STATUS", category_policy:"PROVIDER_PERIOD_RAW_PRIORITY", admin_policy:"PRESERVE_BILLER_DATABASE", provider_admin_policy:"AUDIT_ONLY_NOT_BILLING", concurrency:MAX_CONCURRENCY, request_timeout_ms:REQUEST_TIMEOUT_MS, inter_request_gap_ms:0, max_job_runtime_ms:MAX_JOB_RUNTIME_MS, max_concurrency:MAX_CONCURRENCY, initial_concurrency:INITIAL_CONCURRENCY, adaptive_concurrency_final:adaptiveConcurrency, adaptive_request_gap_ms:adaptiveRequestGapMs, initial_request_gap_ms:INITIAL_REQUEST_GAP_MS, provider_in_flight_max:providerMaxInFlight, provider_outcomes:providerOutcomeCounts, provider_throttle_events:providerThrottleEvents, adaptive_batch_limit_used:limit, runtime_ms:(Date.now()-jobStartedAt), recommended_batch_next:limit, biller_username:requestedBiller, ulp:laneUlp, priority_usernames:priorityUsernames, priority_status_filter:"UNPAID", priority_max_per_batch:PRIORITY_MAX_PER_BATCH, selection_mode:(!requestedBiller && PRIORITY_ONLY) ? "FAIR_INTERLEAVE_ALL_USERS" : "REQUESTED_BILLER", round_robin_next_username:(!requestedBiller && PRIORITY_ONLY) ? roundRobinNextUsername : null, round_robin_cycle_started_at:(!requestedBiller && PRIORITY_ONLY) ? roundRobinCycleStartedAt : null, error:String(e)} }).eq("id",jobId);
+    // Jangan hilangkan provider_pause jika job gagal sebelum finalize: pause DigiPro
+    // harus tetap terbaca oleh invocation berikutnya sampai masa pause berakhir.
+    if (providerPauseEvent && pacerDb) {
+      try {
+        await pacerDb.from("system_configuration").upsert({
+          config_key: providerAdaptiveStateKey(),
+          config_value: {
+            provider: configuredProviderLabel(),
+            concurrency_ceiling: adaptiveConcurrency,
+            request_gap_ms: adaptiveRequestGapMs,
+            batch_limit: limit,
+            cooldown_until: providerCircuitOpenUntil > Date.now()
+              ? new Date(providerCircuitOpenUntil).toISOString()
+              : null,
+            provider_pause: providerPauseEvent,
+            last_provider_throttle_count: providerThrottleEvents,
+            last_outcomes: providerOutcomeCounts,
+            updated_at: new Date().toISOString(),
+          },
+          description: `Persistent adaptive ${configuredProviderLabel()} throughput state with circuit breaker/backpressure.`,
+          is_active: true,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "config_key" });
+      } catch (_) {}
+    }
+    await db.from("sync_jobs").update({ status:"FAILED", completed_at:new Date().toISOString(), error_count:1, metadata:{provider:effectiveProviderLabel(), provider_mode:providerModeLabel(), provider_breakdown:providerBreakdown(), provider_pause:providerPauseEvent, mode:"DIRECT_BILLING_STATUS", category_policy:"PROVIDER_PERIOD_RAW_PRIORITY", admin_policy:"PRESERVE_BILLER_DATABASE", provider_admin_policy:"AUDIT_ONLY_NOT_BILLING", concurrency:MAX_CONCURRENCY, request_timeout_ms:providerRequestTimeoutMs(), inter_request_gap_ms:0, max_job_runtime_ms:MAX_JOB_RUNTIME_MS, max_concurrency:MAX_CONCURRENCY, initial_concurrency:INITIAL_CONCURRENCY, adaptive_concurrency_final:adaptiveConcurrency, adaptive_request_gap_ms:adaptiveRequestGapMs, initial_request_gap_ms:INITIAL_REQUEST_GAP_MS, provider_in_flight_max:providerMaxInFlight, provider_outcomes:providerOutcomeCounts, provider_throttle_events:providerThrottleEvents, adaptive_batch_limit_used:limit, runtime_ms:(Date.now()-jobStartedAt), recommended_batch_next:limit, biller_username:requestedBiller, ulp:laneUlp, priority_usernames:priorityUsernames, priority_status_filter:"UNPAID", priority_max_per_batch:PRIORITY_MAX_PER_BATCH, selection_mode:(!requestedBiller && PRIORITY_ONLY) ? "FAIR_INTERLEAVE_ALL_USERS" : "REQUESTED_BILLER", round_robin_next_username:(!requestedBiller && PRIORITY_ONLY) ? roundRobinNextUsername : null, round_robin_cycle_started_at:(!requestedBiller && PRIORITY_ONLY) ? roundRobinCycleStartedAt : null, error:String(e)} }).eq("id",jobId);
     return json({error:String(e)},500);
   }
 });

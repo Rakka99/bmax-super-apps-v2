@@ -17,6 +17,8 @@ test("hanya kegagalan transport yang dianggap transien", () => {
     "HTTP_520",
     "REQUEST_TIMEOUT",
     "HTTP_429",
+    "DIGIPRO_NETWORK_ERROR",
+    "DIGIPRO_RESPONSE_MALFORMED",
   ]) {
     assert.equal(isTransientDeadError(value), true, value);
   }
@@ -26,6 +28,10 @@ test("hanya kegagalan transport yang dianggap transien", () => {
     "PROVIDER_PERIOD_MISMATCH",
     "PROVIDER_HTTP_200",
     "PAID_NO_AMOUNT",
+    "DIGIPRO_RC_02_FAILED",
+    "DIGIPRO_RC_22_BILL_NOT_AVAILABLE",
+    "DIGIPRO_PAYLOAD_INVALID",
+    "DIGIPRO_RC_17_INSUFFICIENT_BALANCE",
     "",
     null,
   ]) {

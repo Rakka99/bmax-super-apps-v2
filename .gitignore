@@ -26,6 +26,9 @@ redis-conn.txt
 # Kredensial provider IAK — jangan pernah di-commit
 IAK.txt
 New Api Iak.txt
+# Kredensial provider DigiPro - jangan pernah di-commit
+Digipro.txt
+Key Prod.txt
 test_iak*.ps1
 # Kredensial lokal lain — jangan pernah di-commit
 Pass Andri.txt

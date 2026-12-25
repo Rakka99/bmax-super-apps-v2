@@ -210,31 +210,6 @@ data class PpobAdminTopupDto(
     val balance: Long = 0
 )
 
-@Serializable
-data class PpobIakDepositDto(
-    val id: String = "",
-    @SerialName("deposit_code") val depositCode: String = "",
-    val method: String = "QRIS",
-    val nominal: Long = 0,
-    val fee: Long = 0,
-    @SerialName("total_transfer") val totalTransfer: Long = 0,
-    val status: String = "PENDING",
-    @SerialName("iak_balance_before") val iakBalanceBefore: Long? = null,
-    @SerialName("iak_balance_after") val iakBalanceAfter: Long? = null,
-    val note: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("verified_at") val verifiedAt: String? = null
-)
-
-@Serializable
-data class PpobIakBalanceDto(
-    val success: Boolean = false,
-    val balance: Long? = null,
-    val code: String? = null,
-    val message: String? = null,
-    @SerialName("fetched_at") val fetchedAt: String? = null
-)
-
 // ---------------------------------------------------------------------------
 // Edge function ppob-midtrans (top up per user via Midtrans Snap)
 // ---------------------------------------------------------------------------

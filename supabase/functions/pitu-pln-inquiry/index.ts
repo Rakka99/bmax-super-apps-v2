@@ -18,29 +18,40 @@
  *     database + trigger `trg_bmax_guard_pitu_billing_write` (phase_65).
  *
  * Secret yang dibutuhkan (server-side, JANGAN pernah dikirim ke klien):
+ *   PLN_INQUIRY_PROVIDER — `PITUCODE` (default) atau `DIGIPRO`; tanpa fallback otomatis.
  *   PITUCODE_INQUIRY_URL — URL lengkap endpoint inquiry (dari dashboard PituCode).
  *   PITUCODE_API_KEY     — kredensial inquiry.
  *   PITUCODE_TIMEOUT_MS  — opsional (default 15000).
+ *   DIGIPRO_API_URL      — opsional (default endpoint transaksi DigiPro SB).
+ *   DIGIPRO_USERNAME     — username H2H DigiPro.
+ *   DIGIPRO_API_KEY      — API key H2H DigiPro.
+ *   DIGIPRO_PLN_CODE     — opsional (default `PLNP`, SKU aktif akun production).
+ *   DIGIPRO_TIMEOUT_MS   — opsional (default 15000).
  *
- * Provider cadangan (opsional, lihat `_shared/iak-pln-client.ts`):
- *   PLN_PROVIDER_PRIMARY   — default `PITUCODE`.
- *   PLN_PROVIDER_FALLBACK  — default `IAK`; isi `NONE` untuk mematikan fallback.
- *   IAK_USERNAME/IAK_API_KEY/IAK_MODE/IAK_TIMEOUT_MS — kredensial IAK (server-side).
- *
- * Fallback HANYA dipakai bila provider utama gagal di tingkat transport (timeout/HTTP)
- * atau tidak menjawab SUCCESS/00 — dan hasilnya tetap harus lolos seluruh gerbang
- * validasi di bawah sebelum menyentuh `billings`.
+ * Provider inquiry dipilih eksplisit dari env (default PituCode, tanpa fallback
+ * otomatis). Hasil provider tetap harus lolos seluruh gerbang validasi di bawah
+ * sebelum menyentuh `billings`.
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1'
 
-import { inquireWithFallback, readIakConfig, resolveProviderPlan } from '../_shared/iak-pln-client.ts'
+import { callPituProvider } from '../_shared/pitucode-pln-client.ts'
+import {
+  inquiryProviderLabel,
+  resolveInquiryProvider,
+} from '../_shared/digipro-rc.ts'
+import {
+  callDigiProProvider,
+  DEFAULT_DIGIPRO_API_URL,
+  DEFAULT_DIGIPRO_PLN_CODE,
+} from '../_shared/digipro-pln-client.ts'
 import {
   buildAuditRow,
   decideBillingUpdate,
   normalizeBillingPeriod,
   normalizeIdpel,
   validatePituInquiry,
+  type PituProviderResponse,
 } from '../_shared/pitu-validation.ts'
 
 const corsHeaders = {
@@ -159,29 +170,30 @@ Deno.serve(async (req) => {
       )
     }
 
-    const env = (key: string) => Deno.env.get(key)
+    const selectedProvider = resolveInquiryProvider(Deno.env.get('PLN_INQUIRY_PROVIDER'))
+    const providerLabel = inquiryProviderLabel(selectedProvider)
+    const providerPlan = { primary: selectedProvider, fallback: null }
+
     const inquiryUrl = Deno.env.get('PITUCODE_INQUIRY_URL') ?? ''
     const apiKey = Deno.env.get('PITUCODE_API_KEY') ?? ''
     const timeoutMs = Number(Deno.env.get('PITUCODE_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS
+    const digiproUrl = (Deno.env.get('DIGIPRO_API_URL') ?? '').trim() || DEFAULT_DIGIPRO_API_URL
+    const digiproUsername = (Deno.env.get('DIGIPRO_USERNAME') ?? '').trim()
+    const digiproApiKey = (Deno.env.get('DIGIPRO_API_KEY') ?? '').trim()
+    const digiproPlnCode = (Deno.env.get('DIGIPRO_PLN_CODE') ?? '').trim() || DEFAULT_DIGIPRO_PLN_CODE
+    const digiproTimeoutMs = Number(Deno.env.get('DIGIPRO_TIMEOUT_MS') ?? DEFAULT_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS
 
-    // Provider utama + cadangan (flag server-side, tidak pernah dari klien).
-    const providerPlan = resolveProviderPlan(env)
-    const { config: iakConfig, missing: iakMissing } = readIakConfig(env)
-    const pituReady = Boolean(inquiryUrl && apiKey)
-
-    if (!pituReady) {
-      console.warn(
-        `PITUCODE_INQUIRY_URL / PITUCODE_API_KEY belum dikonfigurasi; urutan provider: ${providerPlan.primary} -> ${providerPlan.fallback ?? 'NONE'}`,
-      )
-    }
-    if (providerPlan.fallback === 'IAK' && iakMissing.length > 0) {
-      console.warn(`Fallback IAK tidak aktif, env belum diisi: ${iakMissing.join(', ')}`)
-    }
-    if (!pituReady && !iakConfig) {
+    const providerConfigured = selectedProvider === 'DIGIPRO'
+      ? Boolean(digiproUsername && digiproApiKey)
+      : Boolean(inquiryUrl && apiKey)
+    if (!providerConfigured) {
+      console.warn(selectedProvider === 'DIGIPRO'
+        ? 'DIGIPRO_USERNAME / DIGIPRO_API_KEY belum dikonfigurasi'
+        : 'PITUCODE_INQUIRY_URL / PITUCODE_API_KEY belum dikonfigurasi')
       return jsonResponse(
         {
           success: false,
-          message: 'Konfigurasi endpoint/kredensial inquiry belum tersedia di server (PituCode dan IAK).',
+          message: `Konfigurasi endpoint/kredensial inquiry ${providerLabel} belum tersedia di server.`,
           error_code: 'SERVER_ERROR',
         },
         500,
@@ -230,30 +242,66 @@ Deno.serve(async (req) => {
           billing = ((billingRow ?? [])[0] ?? null) as Record<string, unknown> | null
         }
 
-        // Provider utama, lalu cadangan bila gagal transport / bukan SUCCESS-00.
-        const routed = await inquireWithFallback({
-          idpel,
-          period: targetPeriod,
-          env,
-          pitu: pituReady ? { url: inquiryUrl, apiKey, timeoutMs } : null,
-          iak: iakConfig,
-        })
-        const { response, transport } = routed
-        const providerTrace = {
-          provider_used: routed.usedProvider,
-          used_fallback: routed.usedFallback,
-          attempts: routed.attempts.map((attempt) => ({
-            provider: attempt.provider,
-            ok: attempt.ok,
-            skipped: attempt.skipped ?? null,
-            http_status: attempt.httpStatus,
-            status: attempt.status,
-            rescode: attempt.rescode,
-            latency_ms: attempt.latencyMs,
-          })),
+        // Provider inquiry dipilih dari env (PituCode default/rollback, atau DigiPro).
+        // Tidak ada fallback otomatis antar provider.
+        let response: PituProviderResponse | null = null
+        let transport: { error: 'TIMEOUT' | 'PROVIDER_ERROR' | null; httpStatus: number | null } = {
+          error: null,
+          httpStatus: null,
         }
-        if (routed.usedFallback) {
-          console.warn(`Inquiry IDPEL ${idpel} dilayani provider cadangan (${routed.usedProvider})`)
+        let providerTrace: Record<string, unknown>
+        if (selectedProvider === 'DIGIPRO') {
+          const call = await callDigiProProvider({
+            url: digiproUrl,
+            username: digiproUsername,
+            apiKey: digiproApiKey,
+            plnCode: digiproPlnCode,
+            idpel,
+            timeoutMs: digiproTimeoutMs,
+          })
+          response = call.response
+          transport = call.transport
+          providerTrace = {
+            provider_used: call.provider,
+            used_fallback: false,
+            ref_id: call.refId,
+            provider_reason: call.reason ?? null,
+            rc: call.rc ?? null,
+            attempts: [{
+              provider: call.provider,
+              ok: transport.error === null && response.status === 'SUCCESS' && response.rescode === '00',
+              skipped: null,
+              http_status: transport.httpStatus,
+              status: response.status,
+              rescode: response.rescode,
+              latency_ms: call.latencyMs,
+              ref_id: call.refId,
+              provider_reason: call.reason ?? null,
+              rc: call.rc ?? null,
+            }],
+          }
+        } else {
+          const call = await callPituProvider({
+            url: inquiryUrl,
+            apiKey,
+            idpel,
+            timeoutMs,
+          })
+          response = call.response
+          transport = call.transport
+          providerTrace = {
+            provider_used: call.provider,
+            used_fallback: false,
+            attempts: [{
+              provider: call.provider,
+              ok: transport.error === null && response?.status === 'SUCCESS' && response?.rescode === '00',
+              skipped: null,
+              http_status: transport.httpStatus,
+              status: response?.status ?? null,
+              rescode: response?.rescode ?? null,
+              latency_ms: call.latencyMs,
+            }],
+          }
         }
 
         // Validasi murni (§24) — hasilnya yang menentukan boleh/tidaknya data dipakai.
@@ -351,7 +399,7 @@ Deno.serve(async (req) => {
     // Observability: catat job seperti jalur provider lain (tanpa nilai finansial sensitif).
     try {
       await supabaseClient.from('sync_jobs').insert({
-        job_type: 'PITUCODE_PLN_INQUIRY',
+        job_type: selectedProvider === 'DIGIPRO' ? 'DIGIPRO_PLN_INQUIRY' : 'PITUCODE_PLN_INQUIRY',
         source: 'EDGE_FUNCTION',
         status: errors > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED',
         actor_id: user.id,
@@ -362,6 +410,8 @@ Deno.serve(async (req) => {
         period: targetPeriod,
         scope: userRole,
         metadata: {
+          provider: providerLabel,
+          provider_mode: selectedProvider === 'DIGIPRO' ? 'digipro_only' : 'pitu_only',
           results_summary: results.map((r) => ({
             idpel: r.idpel,
             validation_status: r.validation_status,

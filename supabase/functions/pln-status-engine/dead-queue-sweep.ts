@@ -23,6 +23,8 @@ export const TRANSIENT_DEAD_ERROR_TYPES = [
   "HTTP_520",
   "REQUEST_TIMEOUT",
   "PROVIDER_TIMEOUT",
+  "DIGIPRO_NETWORK_ERROR",
+  "DIGIPRO_RESPONSE_MALFORMED",
 ] as const;
 
 export function isTransientDeadError(value: unknown): boolean {

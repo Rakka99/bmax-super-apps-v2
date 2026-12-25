@@ -4,7 +4,6 @@ import com.example.ppob.data.PpobAdminHomeDto
 import com.example.ppob.data.PpobAdminMemberDto
 import com.example.ppob.data.PpobAdminTopupDto
 import com.example.ppob.data.PpobHomeDto
-import com.example.ppob.data.PpobIakDepositDto
 import com.example.ppob.data.PpobInquiryDto
 import com.example.ppob.data.PpobMemberDto
 import com.example.ppob.data.PpobTopupDto
@@ -239,24 +238,6 @@ object PpobFeePolicy {
     }
 }
 
-/** Aturan resmi top up deposit IAK (default tanpa izin free nominal). */
-object IakDepositRules {
-    const val MIN = 100_000L
-    const val MAX = 1_000_000L
-    const val STEP = 100_000L
-    const val OFFICIAL_URL = "https://iak.id/webapp/deposit/topup"
-
-    fun validateNominal(nominal: Long, freeNominal: Boolean = false): String? = when {
-        nominal < MIN -> "Minimal deposit IAK ${PpobMoney.rupiah(MIN)}."
-        !freeNominal && nominal > MAX -> "Maksimal deposit IAK ${PpobMoney.rupiah(MAX)}."
-        !freeNominal && nominal % STEP != 0L -> "Nominal harus kelipatan ${PpobMoney.rupiah(STEP)}."
-        else -> null
-    }
-
-    fun validateFee(fee: Long): String? =
-        if (fee < 0) "Biaya layanan tidak boleh negatif." else null
-}
-
 /** Batas nominal top up saldo via Midtrans (sama dengan constraint DB). */
 object PpobTopupRules {
     const val MIN = 10_000L
@@ -276,21 +257,6 @@ object PpobTopupRules {
         else -> "Menunggu Pembayaran"
     }
 }
-
-data class PpobIakDeposit(
-    val id: String,
-    val depositCode: String,
-    val method: String,
-    val nominal: Long,
-    val fee: Long,
-    val totalTransfer: Long,
-    val status: String,
-    val iakBalanceBefore: Long?,
-    val iakBalanceAfter: Long?,
-    val note: String?,
-    val createdAt: String?,
-    val verifiedAt: String?
-)
 
 object PpobMoney {
     fun rupiah(amount: Long): String =
@@ -425,21 +391,6 @@ fun PpobAdminMemberDto.toDomain(): PpobAdminMember = PpobAdminMember(
     adminFeeMin = adminFeeMin,
     adminFeeMax = adminFeeMax,
     canEditFee = canEditFee
-)
-
-fun PpobIakDepositDto.toDomain(): PpobIakDeposit = PpobIakDeposit(
-    id = id,
-    depositCode = depositCode,
-    method = method,
-    nominal = nominal,
-    fee = fee,
-    totalTransfer = totalTransfer,
-    status = status,
-    iakBalanceBefore = iakBalanceBefore,
-    iakBalanceAfter = iakBalanceAfter,
-    note = note,
-    createdAt = createdAt,
-    verifiedAt = verifiedAt
 )
 
 fun PpobAdminTopupDto.toDomain(): PpobAdminTopup = PpobAdminTopup(

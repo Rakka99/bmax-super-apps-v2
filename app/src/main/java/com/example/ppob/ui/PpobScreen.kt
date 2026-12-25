@@ -62,11 +62,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ppob.data.PpobRepository
 import com.example.ppob.data.PpobTransactionDetailDto
-import com.example.ppob.domain.IakDepositRules
 import com.example.ppob.domain.PpobAdminMember
 import com.example.ppob.domain.PpobAdminTopup
 import com.example.ppob.domain.PpobFeePolicy
-import com.example.ppob.domain.PpobIakDeposit
 import com.example.ppob.domain.PpobInquiry
 import com.example.ppob.domain.PpobMoney
 import com.example.ppob.domain.PpobPayResult
@@ -82,7 +80,7 @@ import kotlinx.coroutines.launch
 private fun newPayRef(): String =
     "PPOB" + java.util.UUID.randomUUID().toString().replace("-", "").take(24).uppercase()
 
-private enum class PpobRoute { HUB, PAY, TOPUP, FEE, HISTORY, ADMIN, IAK_DEPOSIT }
+private enum class PpobRoute { HUB, PAY, FEE, HISTORY, ADMIN }
 
 @Composable
 fun PpobScreen(
@@ -95,19 +93,16 @@ fun PpobScreen(
     var initialIdpel by remember { mutableStateOf(initialIdpel.trim()) }
 
     val (title, subtitle) = when (route) {
-        PpobRoute.HUB -> "BMAX PPOB" to "Listrik pascabayar • IAK"
-        PpobRoute.PAY -> "Bayar Listrik" to "PLN pascabayar • IAK"
-        PpobRoute.TOPUP -> "Isi Saldo" to "Top up mandiri via deposit IAK"
+        PpobRoute.HUB -> "BMAX PPOB" to "Listrik pascabayar • Digipro"
+        PpobRoute.PAY -> "Bayar Listrik" to "PLN pascabayar • Digipro"
         PpobRoute.FEE -> "Biaya Admin" to "Margin Anda per transaksi"
         PpobRoute.HISTORY -> "Riwayat PPOB" to "Semua transaksi Anda"
-        PpobRoute.ADMIN -> "Admin PPOB" to "Deposit IAK & biller"
-        PpobRoute.IAK_DEPOSIT -> "Top Up Deposit" to "Top up mandiri via deposit IAK"
+        PpobRoute.ADMIN -> "Admin PPOB" to "Deposit & biller"
     }
 
     fun goBack() {
         when (route) {
             PpobRoute.HUB -> onBackClick()
-            PpobRoute.IAK_DEPOSIT -> route = PpobRoute.ADMIN
             else -> route = PpobRoute.HUB
         }
     }
@@ -131,7 +126,6 @@ fun PpobScreen(
                         initialIdpel = idpel
                         route = PpobRoute.PAY
                     },
-                    onTopup = { route = PpobRoute.TOPUP },
                     onFee = { route = PpobRoute.FEE },
                     onHistory = { route = PpobRoute.HISTORY },
                     onAdmin = { route = PpobRoute.ADMIN }
@@ -144,17 +138,9 @@ fun PpobScreen(
                     },
                     onHistory = { route = PpobRoute.HISTORY }
                 )
-                PpobRoute.TOPUP -> PpobSelfTopUpScreen(
-                    onBack = { route = PpobRoute.HUB },
-                    fromAdmin = false
-                )
                 PpobRoute.FEE -> PpobFeeScreen()
                 PpobRoute.HISTORY -> PpobHistoryScreen()
-                PpobRoute.ADMIN -> PpobAdminScreen(onOpenIakDeposit = { route = PpobRoute.IAK_DEPOSIT })
-                PpobRoute.IAK_DEPOSIT -> PpobSelfTopUpScreen(
-                    onBack = { route = PpobRoute.ADMIN },
-                    fromAdmin = true
-                )
+                PpobRoute.ADMIN -> PpobAdminScreen(onOpenIakDeposit = {})
             }
         }
     }
@@ -167,7 +153,6 @@ fun PpobScreen(
 @Composable
 private fun PpobHub(
     onPay: (String) -> Unit,
-    onTopup: () -> Unit,
     onFee: () -> Unit,
     onHistory: () -> Unit,
     onAdmin: () -> Unit
@@ -195,8 +180,7 @@ private fun PpobHub(
     ) {
         item {
             PpobBalanceHero(
-                home = home,
-                onTopup = onTopup
+                home = home
             )
         }
 
@@ -344,8 +328,7 @@ private fun PpobHub(
 
 @Composable
 private fun PpobBalanceHero(
-    home: com.example.ppob.domain.PpobHome?,
-    onTopup: () -> Unit
+    home: com.example.ppob.domain.PpobHome?
 ) {
     val balance = home?.balance ?: 0L
     val role = home?.member?.role
@@ -435,26 +418,10 @@ private fun PpobBalanceHero(
                 HeroStat("Margin", PpobMoney.rupiahShort(home?.todayMargin ?: 0), Modifier.weight(1f))
             }
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
-                    onClick = onTopup,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.White,
-                        contentColor = PpobNavy
-                    ),
-                    shape = RoundedCornerShape(13.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Isi Saldo", style = ppobHeading(12.sp, FontWeight.Bold))
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    if (home?.payEnabled == true) "Pembayaran aktif" else "Pembayaran belum aktif",
-                    style = ppobBody(10.sp, FontWeight.Medium, Color.White.copy(alpha = 0.78f))
-                )
-            }
+            Text(
+                if (home?.payEnabled == true) "Pembayaran aktif" else "Pembayaran belum aktif",
+                style = ppobBody(10.sp, FontWeight.Medium, Color.White.copy(alpha = 0.78f))
+            )
         }
     }
 }
@@ -996,270 +963,6 @@ private fun PaymentResultCard(
     }
 }
 
-// ---------------------------------------------------------------------------
-// ISI SALDO (lama - tidak dipakai; diganti top up mandiri IAK)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun PpobTopUpScreen() {
-    val repository = PpobRepository
-    val home by repository.home.collectAsState()
-    val topups by repository.topups.collectAsState()
-    val loading by repository.topupsLoading.collectAsState()
-    val actionLoading by repository.actionLoading.collectAsState()
-    val topupError by repository.topupsError.collectAsState()
-    val scope = rememberCoroutineScope()
-    var amountText by remember { mutableStateOf("") }
-    var method by remember { mutableStateOf("QRIS") }
-    var reference by remember { mutableStateOf("") }
-    var notice by remember { mutableStateOf<String?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(Unit) {
-        if (home == null) repository.loadHome(force = true)
-        repository.loadTopups()
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            PpobCard(
-                modifier = Modifier.fillMaxWidth(),
-                backgroundColor = PpobBlue.copy(alpha = 0.05f),
-                borderColor = PpobBlue.copy(alpha = 0.18f)
-            ) {
-                Row(verticalAlignment = Alignment.Top) {
-                    PpobIconBadge(Icons.Outlined.Shield, PpobBlue, size = 42.dp, iconSize = 20.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Deposit resmi IAK",
-                            style = ppobHeading(13.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                        )
-                        Text(
-                            "Dana isi saldo masuk ke deposit IAK, bukan rekening pribadi. " +
-                                "Admin membuat kode/QRIS di halaman resmi IAK, lalu memverifikasi dan menambah saldo Anda.",
-                            style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            PpobCard(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        PpobSectionLabel("Saldo saat ini")
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            PpobMoney.rupiah(home?.balance ?: 0L),
-                            style = ppobMoney(24.sp, FontWeight.Black, MaterialTheme.colorScheme.onSurface)
-                        )
-                    }
-                    PpobIconBadge(Icons.Outlined.AccountBalanceWallet, PpobTeal, size = 46.dp)
-                }
-            }
-        }
-
-        item {
-            PpobCard(modifier = Modifier.fillMaxWidth()) {
-                PpobSectionLabel("Jumlah isi saldo")
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(100_000L, 200_000L, 500_000L, 1_000_000L).forEach { nominal ->
-                        val selected = amountText == nominal.toString()
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(
-                                    if (selected) PpobBlue.copy(alpha = 0.10f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(11.dp)
-                                )
-                                .clickable { amountText = nominal.toString() }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                PpobMoney.rupiahShort(nominal),
-                                style = ppobBody(10.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurface),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it.filter(Char::isDigit).take(9) },
-                    label = { Text("Nominal (min. Rp 100.000, kelipatan Rp 100.000)") },
-                    prefix = { Text("Rp ") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(12.dp))
-                PpobSectionLabel("Metode deposit IAK")
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("QRIS" to "QRIS IAK", "TRANSFER" to "Transfer Bank").forEach { (value, label) ->
-                        val selected = method == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (selected) PpobBlue.copy(alpha = 0.10f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                                )
-                                .border(
-                                    1.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(12.dp)
-                                )
-                                .clickable { method = value }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                style = ppobBody(11.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurface)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = reference,
-                    onValueChange = { reference = it.take(80) },
-                    label = { Text("Kode Deposit / referensi IAK (opsional)") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Setelah diajukan, admin memverifikasi dana di deposit IAK lalu menambah saldo Anda. " +
-                        "Simpan bukti sampai saldo masuk.",
-                    style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 14.sp)
-                )
-                if (error != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(error.orEmpty(), PpobTone.DANGER)
-                }
-                if (notice != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(notice.orEmpty(), PpobTone.SUCCESS)
-                }
-                Spacer(Modifier.height(12.dp))
-                PpobGradientButton(
-                    text = if (actionLoading) "Mengirim..." else "Ajukan Isi Saldo",
-                    onClick = {
-                        val amount = amountText.toLongOrNull() ?: 0L
-                        error = when {
-                            amount < IakDepositRules.MIN ->
-                                "Minimal isi saldo ${PpobMoney.rupiah(IakDepositRules.MIN)}."
-                            IakDepositRules.validateNominal(amount) != null ->
-                                IakDepositRules.validateNominal(amount)
-                            else -> null
-                        }
-                        if (error == null) {
-                            scope.launch {
-                                repository.requestTopup(amount, method, reference).onSuccess {
-                                    notice = "Pengajuan terkirim. Menunggu verifikasi admin."
-                                    amountText = ""
-                                    reference = ""
-                                }.onFailure { error = it.message }
-                            }
-                        }
-                    },
-                    enabled = !actionLoading,
-                    icon = Icons.Outlined.Save,
-                    modifier = Modifier.testTag("ppob_topup_submit")
-                )
-            }
-        }
-
-        item { PpobSectionLabel("Riwayat pengajuan") }
-        if (topupError != null) item { PpobNotice(topupError.orEmpty(), PpobTone.DANGER) }
-        if (loading) item { PpobLoading() }
-        if (topups.isEmpty() && !loading) {
-            item {
-                PpobEmptyState(
-                    icon = Icons.Outlined.History,
-                    title = "Belum ada pengajuan",
-                    subtitle = "Pengajuan isi saldo Anda akan tercatat di sini."
-                )
-            }
-        } else {
-            items(topups, key = { it.id }) { topup -> TopupRow(topup) }
-        }
-    }
-}
-
-@Composable
-private fun TopupRow(topup: PpobTopup) {
-    val color = when (topup.status.uppercase()) {
-        "APPROVED" -> PpobTeal
-        "REJECTED" -> PpobDanger
-        else -> Color(0xFFB45309)
-    }
-    val label = when (topup.status.uppercase()) {
-        "APPROVED" -> if (topup.autoVerified) "Berhasil • Otomatis" else "Disetujui"
-        "REJECTED" -> "Ditolak"
-        else -> "Menunggu Dana"
-    }
-    PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PpobIconBadge(Icons.Outlined.AccountBalanceWallet, color, size = 38.dp, iconSize = 18.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    PpobMoney.rupiah(topup.amount),
-                    style = ppobMoney(15.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                )
-                topup.depositCode?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        "Kode $it • ${topup.method}",
-                        style = ppobBody(10.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                } ?: Text(
-                    "${topup.method} • ${topup.createdAt?.take(16)?.replace('T', ' ') ?: "-"}",
-                    style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-                if (topup.depositCode != null) {
-                    Text(
-                        "Biaya ${PpobMoney.rupiah(topup.fee)} • Transfer ${PpobMoney.rupiah(topup.totalTransfer)}",
-                        style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                    Text(
-                        topup.createdAt?.take(16)?.replace('T', ' ') ?: "-",
-                        style = ppobBody(9.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                }
-                topup.note?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant))
-                }
-            }
-            PpobPill(label, color)
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// BIAYA ADMIN
-// ---------------------------------------------------------------------------
-
 @Composable
 private fun PpobFeeScreen() {
     val repository = PpobRepository
@@ -1591,11 +1294,8 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
     val adminHome by repository.adminHome.collectAsState()
     val members by repository.adminMembers.collectAsState()
     val topups by repository.adminTopups.collectAsState()
-    val iakBalance by repository.iakBalance.collectAsState()
-    val iakBalanceLoading by repository.iakBalanceLoading.collectAsState()
     val actionLoading by repository.actionLoading.collectAsState()
     val adminError by repository.adminError.collectAsState()
-    val iakError by repository.iakError.collectAsState()
     val scope = rememberCoroutineScope()
     var confirmTopup by remember { mutableStateOf<PpobAdminTopup?>(null) }
     var adjustMember by remember { mutableStateOf<PpobAdminMember?>(null) }
@@ -1619,8 +1319,6 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
             repository.loadAdminHome()
             repository.loadAdminTopups("PENDING")
             repository.loadAdminMembers()
-            repository.loadIakDeposits()
-            repository.loadIakBalance()
         }
     }
 
@@ -1631,111 +1329,12 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
         return
     }
 
-    val liabilities = adminHome?.totalBalance ?: 0L
-    val iak = iakBalance
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            // Kartu saldo deposit resmi IAK + tombol menuju formulir top up.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(PpobNavy, Color(0xFF12308A))))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .align(Alignment.TopEnd)
-                        .offset(x = 48.dp, y = (-54).dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.06f))
-                )
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = PpobGold,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "SALDO DEPOSIT IAK",
-                                    style = ppobHeading(10.sp, FontWeight.Bold, Color.White.copy(alpha = 0.82f), letterSpacing = 1.1.sp)
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                when {
-                                    iakBalanceLoading && iak == null -> "Memuat..."
-                                    iak != null -> PpobMoney.rupiah(iak)
-                                    else -> "Belum tersedia"
-                                },
-                                style = ppobMoney(25.sp, FontWeight.Black, Color.White)
-                            )
-                            Text(
-                                "Check Balance API resmi IAK",
-                                style = ppobBody(9.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.72f))
-                            )
-                        }
-                        IconButton(
-                            onClick = { scope.launch { repository.loadIakBalance() } },
-                            enabled = !iakBalanceLoading
-                        ) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh saldo IAK", tint = Color.White)
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Kewajiban saldo biller", style = ppobBody(9.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.72f)))
-                            Text(PpobMoney.rupiah(liabilities), style = ppobBody(12.sp, FontWeight.Bold, Color.White))
-                        }
-                        val coverageText = when {
-                            iak == null -> "Cek saldo"
-                            iak == 0L -> "Deposit IAK kosong"
-                            liabilities == 0L -> "Belum ada saldo biller"
-                            iak >= liabilities -> "Deposit mencukupi"
-                            else -> "Kurang ${PpobMoney.rupiah(liabilities - iak)}"
-                        }
-                        val coverageColor = when {
-                            iak == null || (liabilities == 0L && iak > 0L) -> Color.White.copy(alpha = 0.85f)
-                            iak == 0L -> Color(0xFFFCA5A5)
-                            iak >= liabilities -> Color(0xFF6EE7B7)
-                            else -> Color(0xFFFCA5A5)
-                        }
-                        Text(coverageText, style = ppobBody(10.sp, FontWeight.Bold, coverageColor))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Button(
-                        onClick = onOpenIakDeposit,
-                        colors = ButtonDefaults.buttonColors(containerColor = PpobGold, contentColor = PpobNavy),
-                        shape = RoundedCornerShape(13.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("Top Up Deposit IAK", style = ppobHeading(12.5.sp, FontWeight.Bold, PpobNavy))
-                    }
-                }
-            }
-        }
-
-        val topError = listOfNotNull(adminError, iakError).distinct().firstOrNull()
+        val topError = listOfNotNull(adminError).distinct().firstOrNull()
         if (topError != null) {
             item { PpobNotice(topError, PpobTone.DANGER) }
         }
@@ -2147,414 +1746,6 @@ private fun roleColor(role: PpobRole): Color = when (role) {
     PpobRole.KASIR -> PpobSky
     else -> PpobBlue
 }
-
-// ---------------------------------------------------------------------------
-// TOP UP DEPOSIT IAK (formulir resmi)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun PpobIakDepositScreen(onBack: () -> Unit) {
-    val repository = PpobRepository
-    val home by repository.home.collectAsState()
-    val adminHome by repository.adminHome.collectAsState()
-    val iakBalance by repository.iakBalance.collectAsState()
-    val iakBalanceLoading by repository.iakBalanceLoading.collectAsState()
-    val deposits by repository.iakDeposits.collectAsState()
-    val iakError by repository.iakError.collectAsState()
-    val actionLoading by repository.actionLoading.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var depositCode by remember { mutableStateOf("") }
-    var nominalText by remember { mutableStateOf("100000") }
-    var feeText by remember { mutableStateOf("0") }
-    var method by remember { mutableStateOf("QRIS") }
-    var localError by remember { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
-    var verifyTarget by remember { mutableStateOf<PpobIakDeposit?>(null) }
-
-    val isOwner = home?.member?.role == PpobRole.OWNER
-    val nominal = nominalText.toLongOrNull() ?: 0L
-    val fee = feeText.toLongOrNull() ?: 0L
-    val total = nominal + fee
-    val liabilities = adminHome?.totalBalance ?: 0L
-
-    LaunchedEffect(Unit) {
-        repository.clearIakMessages()
-        repository.loadIakBalance()
-        repository.loadIakDeposits()
-        if (adminHome == null) repository.loadAdminHome()
-        if (home == null) repository.loadHome(force = true)
-    }
-
-    fun openOfficialIak() {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(IakDepositRules.OFFICIAL_URL))
-        runCatching { context.startActivity(intent) }
-            .onSuccess {
-                localError = null
-                notice = "Halaman resmi IAK dibuka di browser. Buat deposit di sana, lalu salin Kode Deposit, Nominal, dan Biaya Layanan ke formulir ini."
-            }
-            .onFailure { localError = "Tidak dapat membuka browser: ${it.message}" }
-    }
-
-    fun submitNotificationCheck() {
-        val code = depositCode.trim().uppercase()
-        val error = when {
-            code.length < 4 -> "Isi Kode Deposit dari halaman resmi IAK (contoh DEP517971984)."
-            else -> IakDepositRules.validateNominal(nominal) ?: IakDepositRules.validateFee(fee)
-        }
-        if (error != null) {
-            localError = error
-            return
-        }
-        localError = null
-        notice = null
-        val balanceBefore = iakBalance
-        scope.launch {
-            repository.recordIakDeposit(code, nominal, fee, method, "Dicatat dari formulir deposit IAK")
-                .onSuccess {
-                    repository.loadIakBalance().onSuccess { now ->
-                        val delta = if (balanceBefore != null) now - balanceBefore else null
-                        notice = when {
-                            delta != null && delta > 0 ->
-                                "Catatan deposit tersimpan. Saldo IAK naik ${PpobMoney.rupiah(delta)} menjadi ${PpobMoney.rupiah(now)}."
-                            else ->
-                                "Catatan deposit tersimpan. Saldo deposit IAK saat ini ${PpobMoney.rupiah(now)}. " +
-                                    "Jika belum berubah, selesaikan pembayaran QRIS resmi lalu tekan Cek Notifikasi lagi."
-                        }
-                    }.onFailure { failure ->
-                        notice = "Catatan deposit tersimpan, tetapi saldo IAK gagal dicek: ${failure.message}"
-                    }
-                }
-                .onFailure { localError = it.message }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            // Saldo deposit IAK saat ini (Check Balance API resmi).
-            PpobCard(
-                modifier = Modifier.fillMaxWidth(),
-                backgroundColor = PpobNavy,
-                borderColor = PpobNavy
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PpobIconBadge(Icons.Outlined.VerifiedUser, PpobGold, size = 44.dp, containerAlpha = 0.18f)
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "SALDO DEPOSIT IAK SAAT INI",
-                            style = ppobHeading(9.5.sp, FontWeight.Bold, Color.White.copy(alpha = 0.78f), letterSpacing = 1.sp)
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            when {
-                                iakBalanceLoading && iakBalance == null -> "Memuat..."
-                                iakBalance != null -> PpobMoney.rupiah(iakBalance!!)
-                                else -> "Belum tersedia"
-                            },
-                            style = ppobMoney(24.sp, FontWeight.Black, Color.White)
-                        )
-                        Text(
-                            "Kewajiban saldo biller: ${PpobMoney.rupiah(liabilities)}",
-                            style = ppobBody(9.5.sp, FontWeight.Medium, Color.White.copy(alpha = 0.72f))
-                        )
-                    }
-                    IconButton(
-                        onClick = { scope.launch { repository.loadIakBalance() } },
-                        enabled = !iakBalanceLoading
-                    ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh saldo IAK", tint = Color.White)
-                    }
-                }
-            }
-        }
-
-        if (iakError != null) {
-            item { PpobNotice(iakError.orEmpty(), PpobTone.DANGER) }
-        } else if (iakBalance == 0L) {
-            item {
-                PpobNotice(
-                    "Deposit IAK masih Rp 0. Buat deposit di halaman resmi IAK agar saldo biller terjamin saat transaksi.",
-                    PpobTone.WARNING
-                )
-            }
-        }
-
-        item {
-            // Formulir mengikuti halaman Top Up Deposit resmi IAK.
-            PpobCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "Top Up Deposit",
-                    style = ppobHeading(20.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                )
-                Text(
-                    "Lengkapi data berikut ini dengan benar",
-                    style = ppobBody(11.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                Spacer(Modifier.height(12.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (method == "QRIS") "Isi deposit via QRIS" else "Isi deposit via Transfer Bank",
-                            style = ppobHeading(13.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurface)
-                        )
-                        Text(
-                            "Metode resmi IAK",
-                            style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                    QrisBadge()
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("QRIS" to "QRIS", "TRANSFER" to "Transfer Bank").forEach { (value, label) ->
-                        val selected = method == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) PpobBlue.copy(alpha = 0.10f) else Color.Transparent)
-                                .border(
-                                    1.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant,
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .clickable { method = value }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                style = ppobBody(10.5.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                DepositFieldRow(label = "Kode Deposit") {
-                    OutlinedTextField(
-                        value = depositCode,
-                        onValueChange = { value ->
-                            depositCode = value.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(40)
-                            localError = null
-                        },
-                        placeholder = { Text("DEP517971984") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = ppobBody(12.5.sp, FontWeight.SemiBold),
-                        modifier = Modifier.fillMaxWidth().testTag("ppob_iak_deposit_code")
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                DepositFieldRow(label = "Nominal") {
-                    OutlinedTextField(
-                        value = nominalText,
-                        onValueChange = { nominalText = it.filter(Char::isDigit).take(9); localError = null },
-                        prefix = { Text("Rp") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = ppobBody(12.5.sp, FontWeight.SemiBold),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("ppob_iak_deposit_nominal")
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(100_000L, 200_000L, 500_000L, 1_000_000L).forEach { value ->
-                        val selected = nominal == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(if (selected) PpobBlue.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                .border(
-                                    0.8.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(99.dp)
-                                )
-                                .clickable { nominalText = value.toString(); localError = null }
-                                .padding(vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                PpobMoney.rupiahShort(value),
-                                style = ppobBody(9.5.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                DepositFieldRow(label = "Biaya Layanan") {
-                    OutlinedTextField(
-                        value = feeText,
-                        onValueChange = { feeText = it.filter(Char::isDigit).take(8); localError = null },
-                        prefix = { Text("Rp") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = ppobBody(12.5.sp, FontWeight.SemiBold),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("ppob_iak_deposit_fee")
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                DepositFieldRow(label = "Jumlah Transfer") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    ) {
-                        Text(
-                            PpobMoney.rupiah(total),
-                            style = ppobMoney(13.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface),
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 15.dp)
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-                PpobNotice(
-                    text = "Kode Deposit, QRIS, dan Biaya Layanan dibuat di halaman resmi IAK (bukan oleh aplikasi) " +
-                        "agar dana pasti masuk ke deposit IAK. Setelah membuat deposit di halaman resmi, salin datanya ke formulir ini lalu tekan Cek Notifikasi. " +
-                        "Deposit setelah pukul 21.00 WIB diproses IAK pada hari kerja berikutnya.",
-                    tone = PpobTone.INFO
-                )
-
-                if (localError != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(localError.orEmpty(), PpobTone.DANGER)
-                }
-                if (notice != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(notice.orEmpty(), PpobTone.SUCCESS)
-                }
-
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = { submitNotificationCheck() },
-                        enabled = !actionLoading,
-                        shape = RoundedCornerShape(13.dp),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
-                    ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("Cek Notifikasi", style = ppobBody(11.sp, FontWeight.SemiBold), maxLines = 1)
-                    }
-                    PpobGradientButton(
-                        text = "Pindai QRIS",
-                        onClick = { openOfficialIak() },
-                        enabled = true,
-                        icon = Icons.Outlined.QrCode2,
-                        modifier = Modifier.weight(1.15f).testTag("ppob_iak_open_official")
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                TextButton(
-                    onClick = onBack,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
-                ) {
-                    Text("Kembali", style = ppobBody(11.5.sp, FontWeight.SemiBold, PpobBlue))
-                }
-            }
-        }
-
-        item {
-            PpobSectionLabel("Riwayat Deposit IAK")
-        }
-        if (deposits.isEmpty()) {
-            item {
-                Text(
-                    "Belum ada catatan deposit IAK. Deposit yang dicatat lewat formulir di atas akan muncul di sini.",
-                    style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
-                )
-            }
-        } else {
-            items(deposits, key = { it.id }) { deposit ->
-                PpobIakDepositItem(
-                    deposit = deposit,
-                    canVerify = isOwner,
-                    onVerify = { verifyTarget = deposit }
-                )
-            }
-        }
-    }
-
-    if (verifyTarget != null) {
-        val deposit = verifyTarget!!
-        AlertDialog(
-            onDismissRequest = { verifyTarget = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text("Verifikasi Deposit IAK", style = ppobHeading(17.sp, FontWeight.Bold)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PpobInfoRow("Kode Deposit", deposit.depositCode)
-                    PpobInfoRow("Nominal", PpobMoney.rupiah(deposit.nominal), bold = true)
-                    PpobInfoRow("Biaya Layanan", PpobMoney.rupiah(deposit.fee))
-                    PpobInfoRow("Jumlah Transfer", PpobMoney.rupiah(deposit.totalTransfer), bold = true)
-                    PpobInfoRow(
-                        "Saldo IAK sekarang",
-                        iakBalance?.let { PpobMoney.rupiah(it) } ?: "Belum dicek"
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        "Verifikasi hanya menandai deposit sudah diterima di IAK. Saldo biller ditambahkan terpisah lewat menu Saldo. " +
-                            "Pastikan kode dan nominal cocok dengan riwayat di iak.id.",
-                        style = ppobBody(10.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 14.sp)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val id = deposit.id
-                    verifyTarget = null
-                    scope.launch {
-                        repository.loadIakBalance()
-                        repository.verifyIakDeposit(
-                            id = id,
-                            approve = true,
-                            iakBalance = repository.iakBalance.value,
-                            note = "Diverifikasi di aplikasi"
-                        ).onSuccess { notice = "Deposit IAK diverifikasi." }
-                            .onFailure { localError = it.message }
-                    }
-                }) { Text("Verifikasi", style = ppobBody(12.sp, FontWeight.Bold, PpobTeal)) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        val id = deposit.id
-                        verifyTarget = null
-                        scope.launch {
-                            repository.verifyIakDeposit(id, false, repository.iakBalance.value, "Ditolak di aplikasi")
-                                .onSuccess { notice = "Deposit IAK ditolak." }
-                                .onFailure { localError = it.message }
-                        }
-                    }) { Text("Tolak", style = ppobBody(12.sp, FontWeight.Bold, PpobDanger)) }
-                    TextButton(onClick = { verifyTarget = null }) {
-                        Text("Batal", style = ppobBody(12.sp, FontWeight.SemiBold))
-                    }
-                }
-            }
-        )
-    }
-}
-
 @Composable
 private fun DepositFieldRow(label: String, field: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2582,67 +1773,6 @@ private fun QrisBadge() {
             "QR Code Standar\nPembayaran Nasional",
             style = ppobBody(5.5.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 7.sp)
         )
-    }
-}
-
-@Composable
-private fun PpobIakDepositItem(
-    deposit: PpobIakDeposit,
-    canVerify: Boolean,
-    onVerify: (() -> Unit)?
-) {
-    val statusColor = when (deposit.status.uppercase()) {
-        "VERIFIED" -> PpobTeal
-        "REJECTED" -> PpobDanger
-        else -> Color(0xFFB45309)
-    }
-    val statusLabel = when (deposit.status.uppercase()) {
-        "VERIFIED" -> "Terverifikasi"
-        "REJECTED" -> "Ditolak"
-        else -> "Menunggu"
-    }
-    PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PpobIconBadge(Icons.Outlined.QrCode2, statusColor, size = 40.dp, iconSize = 19.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    deposit.depositCode,
-                    style = ppobHeading(13.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                )
-                Text(
-                    "${deposit.method} • ${deposit.createdAt?.take(16)?.replace('T', ' ') ?: "-"}",
-                    style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-            }
-            PpobPill(statusLabel, statusColor)
-        }
-        Spacer(Modifier.height(8.dp))
-        PpobInfoRow("Nominal", PpobMoney.rupiah(deposit.nominal))
-        PpobInfoRow("Biaya Layanan", PpobMoney.rupiah(deposit.fee))
-        PpobInfoRow("Jumlah Transfer", PpobMoney.rupiah(deposit.totalTransfer), bold = true)
-        deposit.iakBalanceAfter?.let {
-            PpobInfoRow("Saldo IAK setelah verifikasi", PpobMoney.rupiah(it), valueColor = PpobTeal)
-        }
-        deposit.note?.takeIf { it.isNotBlank() }?.let {
-            Text(
-                it,
-                style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant),
-                modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-        if (deposit.status.uppercase() == "PENDING" && canVerify && onVerify != null) {
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = { onVerify() }) {
-                    Text("Tinjau & Verifikasi", style = ppobBody(11.5.sp, FontWeight.Bold, PpobTeal))
-                }
-            }
-        }
     }
 }
 
@@ -3031,6 +2161,55 @@ private fun TopupInvoiceRow(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TopupRow(topup: PpobTopup) {
+    val color = when (topup.status.uppercase()) {
+        "APPROVED" -> PpobTeal
+        "REJECTED" -> PpobDanger
+        else -> Color(0xFFB45309)
+    }
+    val label = when (topup.status.uppercase()) {
+        "APPROVED" -> if (topup.autoVerified) "Berhasil ΓÇó Otomatis" else "Disetujui"
+        "REJECTED" -> "Ditolak"
+        else -> "Menunggu Dana"
+    }
+    PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PpobIconBadge(Icons.Outlined.AccountBalanceWallet, color, size = 38.dp, iconSize = 18.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    PpobMoney.rupiah(topup.amount),
+                    style = ppobMoney(15.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
+                )
+                topup.depositCode?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        "Kode $it ΓÇó ${topup.method}",
+                        style = ppobBody(10.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                } ?: Text(
+                    "${topup.method} ΓÇó ${topup.createdAt?.take(16)?.replace('T', ' ') ?: "-"}",
+                    style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+                if (topup.depositCode != null) {
+                    Text(
+                        "Biaya ${PpobMoney.rupiah(topup.fee)} ΓÇó Transfer ${PpobMoney.rupiah(topup.totalTransfer)}",
+                        style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                    Text(
+                        topup.createdAt?.take(16)?.replace('T', ' ') ?: "-",
+                        style = ppobBody(9.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                    )
+                }
+                topup.note?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant))
+                }
+            }
+            PpobPill(label, color)
         }
     }
 }
