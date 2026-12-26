@@ -1,7 +1,5 @@
 package com.example.ppob.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,15 +60,12 @@ import androidx.compose.ui.unit.sp
 import com.example.ppob.data.PpobRepository
 import com.example.ppob.data.PpobTransactionDetailDto
 import com.example.ppob.domain.PpobAdminMember
-import com.example.ppob.domain.PpobAdminTopup
+import com.example.ppob.domain.PpobBillerTopupPolicy
 import com.example.ppob.domain.PpobFeePolicy
 import com.example.ppob.domain.PpobInquiry
 import com.example.ppob.domain.PpobMoney
 import com.example.ppob.domain.PpobPayResult
 import com.example.ppob.domain.PpobRole
-import com.example.ppob.domain.PpobTopup
-import com.example.ppob.domain.PpobTopupInvoice
-import com.example.ppob.domain.PpobTopupRules
 import com.example.ppob.domain.PpobTransaction
 import com.example.ppob.domain.PpobTransactionStatus
 import kotlinx.coroutines.launch
@@ -97,7 +91,7 @@ fun PpobScreen(
         PpobRoute.PAY -> "Bayar Listrik" to "PLN pascabayar • Digipro"
         PpobRoute.FEE -> "Biaya Admin" to "Margin Anda per transaksi"
         PpobRoute.HISTORY -> "Riwayat PPOB" to "Semua transaksi Anda"
-        PpobRoute.ADMIN -> "Admin PPOB" to "Deposit & biller"
+        PpobRoute.ADMIN -> "Admin PPOB" to "Saldo DigiPro & biller"
     }
 
     fun goBack() {
@@ -140,7 +134,7 @@ fun PpobScreen(
                 )
                 PpobRoute.FEE -> PpobFeeScreen()
                 PpobRoute.HISTORY -> PpobHistoryScreen()
-                PpobRoute.ADMIN -> PpobAdminScreen(onOpenIakDeposit = {})
+                PpobRoute.ADMIN -> PpobAdminScreen()
             }
         }
     }
@@ -276,11 +270,11 @@ private fun PpobHub(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Deposit IAK & Admin",
+                                "Deposit DigiPro & Admin",
                                 style = ppobHeading(14.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
                             )
                             Text(
-                                "Cek saldo IAK, top up QRIS resmi, dan kelola biller.",
+                                "Cek saldo DigiPro resmi dan kelola saldo biller.",
                                 style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -403,7 +397,7 @@ private fun PpobBalanceHero(
                         .background(PpobGold.copy(alpha = 0.95f))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
-                    Text("IAK", style = ppobHeading(9.sp, FontWeight.Black, PpobNavy, letterSpacing = 0.6.sp))
+                    Text("DigiPro", style = ppobHeading(9.sp, FontWeight.Black, PpobNavy, letterSpacing = 0.6.sp))
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -652,7 +646,7 @@ private fun PpobPayScreen(
                         Icon(Icons.Outlined.Info, contentDescription = null, tint = PpobBlue, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Saldo dipotong sebesar tagihan + admin PLN + biaya layanan IAK. " +
+                            "Saldo dipotong sebesar tagihan + admin PLN + biaya layanan DigiPro. " +
                                 "Biaya admin Anda ditambahkan ke total pelanggan dan menjadi margin Anda.",
                             style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
                         )
@@ -777,7 +771,7 @@ private fun InquiryCard(
                     style = ppobMoney(21.sp, FontWeight.Black, PpobBlue)
                 )
                 Text(
-                    "Tagihan + admin PLN + biaya layanan IAK",
+                    "Tagihan + admin PLN + biaya layanan DigiPro",
                     style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -1071,7 +1065,7 @@ private fun PpobFeeScreen() {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Perubahan hanya berlaku untuk transaksi baru. Transaksi lama tetap memakai biaya yang tersimpan saat itu. " +
-                            "Saldo Anda hanya dipotong sebesar tagihan + biaya layanan IAK.",
+                            "Saldo Anda hanya dipotong sebesar tagihan + biaya layanan DigiPro.",
                         style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
                     )
                 }
@@ -1288,19 +1282,17 @@ private fun PpobTransactionItem(tx: PpobTransaction, onClick: (() -> Unit)?) {
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
+private fun PpobAdminScreen() {
     val repository = PpobRepository
     val home by repository.home.collectAsState()
     val adminHome by repository.adminHome.collectAsState()
     val members by repository.adminMembers.collectAsState()
-    val topups by repository.adminTopups.collectAsState()
+    val providerBalance by repository.providerBalance.collectAsState()
+    val providerBalanceLoading by repository.providerBalanceLoading.collectAsState()
+    val providerBalanceError by repository.providerBalanceError.collectAsState()
     val actionLoading by repository.actionLoading.collectAsState()
     val adminError by repository.adminError.collectAsState()
     val scope = rememberCoroutineScope()
-    var confirmTopup by remember { mutableStateOf<PpobAdminTopup?>(null) }
-    var adjustMember by remember { mutableStateOf<PpobAdminMember?>(null) }
-    var adjustDelta by remember { mutableStateOf("") }
-    var adjustNote by remember { mutableStateOf("") }
     var editMember by remember { mutableStateOf<PpobAdminMember?>(null) }
     var editRole by remember { mutableStateOf("MITRA") }
     var editActive by remember { mutableStateOf(true) }
@@ -1309,16 +1301,20 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
     var editFeeDefault by remember { mutableStateOf("3000") }
     var editCanEdit by remember { mutableStateOf(true) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var topupMember by remember { mutableStateOf<PpobAdminMember?>(null) }
+    var topupAmount by remember { mutableStateOf("") }
+    var topupNote by remember { mutableStateOf("") }
+    var topupError by remember { mutableStateOf<String?>(null) }
+    var topupRequestId by remember { mutableStateOf(PpobBillerTopupPolicy.newRequestId()) }
 
-    val isOwner = home?.member?.role == PpobRole.OWNER
     val isAdmin = home?.member?.role?.isAdmin == true
 
     LaunchedEffect(home?.member?.role) {
         if (home == null) repository.loadHome(force = true)
-        if (isAdmin) {
+        if (home?.member?.role?.isAdmin == true) {
             repository.loadAdminHome()
-            repository.loadAdminTopups("PENDING")
             repository.loadAdminMembers()
+            repository.loadProviderBalance()
         }
     }
 
@@ -1334,7 +1330,7 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        val topError = listOfNotNull(adminError).distinct().firstOrNull()
+        val topError = adminError
         if (topError != null) {
             item { PpobNotice(topError, PpobTone.DANGER) }
         }
@@ -1344,16 +1340,83 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
 
         item {
             PpobCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    PpobIconBadge(Icons.Outlined.AccountBalanceWallet, PpobTeal, size = 44.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Saldo Deposit DigiPro",
+                            style = ppobHeading(14.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
+                        )
+                        when {
+                            providerBalanceLoading && providerBalance == null ->
+                                Text("Memuat saldo...", style = ppobBody(18.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurfaceVariant))
+                            providerBalance != null ->
+                                Text(
+                                    PpobMoney.rupiah(providerBalance!!),
+                                    style = ppobMoney(22.sp, FontWeight.Black, MaterialTheme.colorScheme.onSurface),
+                                    modifier = Modifier.testTag("ppob_admin_digipro_balance")
+                                )
+                            else ->
+                                Text("Belum tersedia", style = ppobBody(18.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurfaceVariant))
+                        }
+                        Text(
+                            "Saldo resmi akun DigiPro (cek-saldo). Referensi sebelum menambah saldo biller.",
+                            style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
+                    }
+                    IconButton(
+                        onClick = { scope.launch { repository.loadProviderBalance() } },
+                        enabled = !providerBalanceLoading
+                    ) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang saldo DigiPro")
+                    }
+                }
+                providerBalanceError?.let { message ->
+                    Spacer(Modifier.height(8.dp))
+                    PpobNotice(message, PpobTone.DANGER, actionLabel = "Coba lagi", onAction = {
+                        scope.launch { repository.loadProviderBalance() }
+                    })
+                }
+            }
+        }
+
+        item {
+            PpobCard(modifier = Modifier.fillMaxWidth()) {
                 PpobSectionLabel("Ringkasan")
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AdminStatTile("Biller aktif", "${adminHome?.members ?: 0}", Icons.Outlined.AdminPanelSettings, PpobBlue, Modifier.weight(1f))
-                    AdminStatTile("Top up menunggu", "${adminHome?.pendingTopups ?: 0}", Icons.Outlined.AccountBalanceWallet, PpobGold, Modifier.weight(1f))
+                    AdminStatTile(
+                        "Biller aktif",
+                        "${members.count { it.active && it.role.isBiller }}",
+                        Icons.Outlined.AdminPanelSettings,
+                        PpobBlue,
+                        Modifier.weight(1f)
+                    )
+                    AdminStatTile(
+                        "Total saldo biller",
+                        PpobMoney.rupiahShort(adminHome?.totalBalance ?: 0L),
+                        Icons.Outlined.AccountBalanceWallet,
+                        PpobTeal,
+                        Modifier.weight(1f)
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AdminStatTile("Transaksi menggantung", "${adminHome?.unresolved ?: 0}", Icons.Outlined.WarningAmber, PpobDanger, Modifier.weight(1f))
-                    AdminStatTile("Volume hari ini", PpobMoney.rupiahShort(adminHome?.todayVolume ?: 0), Icons.Outlined.AccountBalanceWallet, PpobTeal, Modifier.weight(1f))
+                    AdminStatTile(
+                        "Transaksi menggantung",
+                        "${adminHome?.unresolved ?: 0}",
+                        Icons.Outlined.WarningAmber,
+                        PpobDanger,
+                        Modifier.weight(1f)
+                    )
+                    AdminStatTile(
+                        "Volume hari ini",
+                        PpobMoney.rupiahShort(adminHome?.todayVolume ?: 0L),
+                        Icons.Outlined.AccountBalanceWallet,
+                        PpobViolet,
+                        Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -1367,6 +1430,7 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
                     style = ppobBody(10.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 14.sp)
                 )
                 Spacer(Modifier.height(8.dp))
+                val isOwner = home?.member?.role == PpobRole.OWNER
                 PpobSwitchRow(
                     label = "Fitur PPOB",
                     checked = adminHome?.enabled == true,
@@ -1391,87 +1455,67 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
                 )
                 if (!isOwner) {
                     Text(
-                        "Hanya Owner yang dapat mengubah status fitur dan memverifikasi deposit IAK.",
+                        "Hanya Owner yang dapat mengubah status fitur.",
                         style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                     )
                 }
             }
         }
 
-        item { PpobSectionLabel("Top up menunggu persetujuan") }
-        if (topups.isEmpty()) {
+        item { PpobSectionLabel("Biller & Saldo") }
+        val billers = members.filter { it.role.isBiller }
+        if (billers.isEmpty()) {
             item {
-                Text(
-                    "Tidak ada pengajuan menunggu.",
-                    style = ppobBody(11.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                PpobEmptyState(
+                    icon = Icons.Outlined.AdminPanelSettings,
+                    title = "Belum ada biller",
+                    subtitle = "Biller (MITRA/KASIR) akan tampil di sini."
                 )
             }
         } else {
-            items(topups, key = { it.id }) { topup ->
+            items(billers, key = { it.userId }) { member ->
                 PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        PpobIconBadge(Icons.Outlined.AccountBalanceWallet, PpobGold, size = 40.dp, iconSize = 19.dp)
+                        PpobIconBadge(Icons.Outlined.AdminPanelSettings, roleColor(member.role), size = 40.dp, iconSize = 19.dp)
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                topup.fullName ?: topup.username ?: topup.userId,
-                                style = ppobHeading(12.5.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
+                                member.fullName ?: member.username ?: member.userId,
+                                style = ppobHeading(12.5.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "${PpobMoney.rupiah(topup.amount)} • ${topup.method}",
-                                style = ppobBody(11.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurfaceVariant)
+                                "${member.role.label}${if (member.active) "" else " • nonaktif"} • saldo ${PpobMoney.rupiah(member.balance)}",
+                                style = ppobBody(10.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                             Text(
-                                "Ref: ${topup.proofPath ?: "-"}",
+                                "Fee ${PpobMoney.rupiah(member.adminFeeDefault)} " +
+                                    "(${PpobMoney.rupiahShort(member.adminFeeMin)}-${PpobMoney.rupiahShort(member.adminFeeMax)})",
                                 style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
-                        TextButton(onClick = { confirmTopup = topup }) {
-                            Text("Tinjau", style = ppobBody(11.5.sp, FontWeight.Bold, PpobBlue))
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    topupMember = member
+                                    topupAmount = ""
+                                    topupNote = ""
+                                    topupError = null
+                                    topupRequestId = PpobBillerTopupPolicy.newRequestId()
+                                },
+                                enabled = member.active && !actionLoading
+                            ) { Text("Tambah Saldo", style = ppobBody(11.sp, FontWeight.Bold, PpobBlue)) }
+                            TextButton(onClick = {
+                                editMember = member
+                                editRole = member.role.name
+                                editActive = member.active
+                                editFeeMin = member.adminFeeMin.toString()
+                                editFeeMax = member.adminFeeMax.toString()
+                                editFeeDefault = member.adminFeeDefault.toString()
+                                editCanEdit = member.canEditFee
+                            }) { Text("Atur", style = ppobBody(11.sp, FontWeight.Bold, PpobBlue)) }
                         }
-                    }
-                }
-            }
-        }
-
-        item { PpobSectionLabel("Biller & saldo") }
-        items(members, key = { it.userId }) { member ->
-            PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PpobIconBadge(Icons.Outlined.AdminPanelSettings, roleColor(member.role), size = 40.dp, iconSize = 19.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            member.fullName ?: member.username ?: member.userId,
-                            style = ppobHeading(12.5.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            "${member.role.label} • saldo ${PpobMoney.rupiah(member.balance)}",
-                            style = ppobBody(10.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                        Text(
-                            "Fee ${PpobMoney.rupiah(member.adminFeeDefault)} " +
-                                "(${PpobMoney.rupiahShort(member.adminFeeMin)}–${PpobMoney.rupiahShort(member.adminFeeMax)})",
-                            style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                    Row {
-                        TextButton(onClick = {
-                            adjustMember = member
-                            adjustDelta = ""
-                            adjustNote = ""
-                        }) { Text("Saldo", style = ppobBody(11.sp, FontWeight.Bold, PpobBlue)) }
-                        TextButton(onClick = {
-                            editMember = member
-                            editRole = member.role.name
-                            editActive = member.active
-                            editFeeMin = member.adminFeeMin.toString()
-                            editFeeMax = member.adminFeeMax.toString()
-                            editFeeDefault = member.adminFeeDefault.toString()
-                            editCanEdit = member.canEditFee
-                        }) { Text("Atur", style = ppobBody(11.sp, FontWeight.Bold, PpobBlue)) }
                     }
                 }
             }
@@ -1479,101 +1523,84 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
 
         item {
             Text(
-                "Atur peran, status, batas biaya admin, dan izin ubah fee per biller lewat tombol Atur.",
+                "Tambah saldo hanya untuk biller (Biller/Kasir) aktif. Saldo biller bertambah lewat ledger Admin PPOB; saldo deposit DigiPro ditampilkan sebagai referensi.",
                 style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
     }
 
-    if (confirmTopup != null) {
-        val topup = confirmTopup!!
+    if (topupMember != null) {
+        val member = topupMember!!
+        val amountValue = topupAmount.filter(Char::isDigit).toLongOrNull()
         AlertDialog(
-            onDismissRequest = { confirmTopup = null },
+            onDismissRequest = { topupMember = null },
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(22.dp),
-            title = { Text("Tinjau Isi Saldo", style = ppobHeading(17.sp, FontWeight.Bold)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(topup.fullName ?: topup.username ?: topup.userId, style = ppobHeading(13.sp, FontWeight.Bold))
-                    PpobInfoRow("Nominal", PpobMoney.rupiah(topup.amount), bold = true)
-                    PpobInfoRow("Metode", topup.method)
-                    PpobInfoRow("Referensi", topup.proofPath ?: "-")
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Setujui hanya setelah dana benar-benar diterima di deposit IAK.",
-                        style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        repository.reviewTopup(topup.id, true, "Disetujui dari aplikasi")
-                            .onSuccess { notice = "Top up disetujui." }
-                        confirmTopup = null
-                    }
-                }) { Text("Setujui", style = ppobBody(12.sp, FontWeight.Bold, PpobTeal)) }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = {
-                        scope.launch {
-                            repository.reviewTopup(topup.id, false, "Ditolak dari aplikasi")
-                            confirmTopup = null
-                        }
-                    }) { Text("Tolak", style = ppobBody(12.sp, FontWeight.Bold, PpobDanger)) }
-                    TextButton(onClick = { confirmTopup = null }) {
-                        Text("Batal", style = ppobBody(12.sp, FontWeight.SemiBold))
-                    }
-                }
-            }
-        )
-    }
-
-    if (adjustMember != null) {
-        val member = adjustMember!!
-        AlertDialog(
-            onDismissRequest = { adjustMember = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(22.dp),
-            title = { Text("Penyesuaian Saldo", style = ppobHeading(17.sp, FontWeight.Bold)) },
+            title = { Text("Tambah Saldo Biller", style = ppobHeading(17.sp, FontWeight.Bold)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(member.fullName ?: member.username ?: member.userId, style = ppobHeading(13.sp, FontWeight.Bold))
-                    Text("Saldo sekarang ${PpobMoney.rupiah(member.balance)}", style = ppobBody(11.sp))
+                    PpobInfoRow("Saldo biller saat ini", PpobMoney.rupiah(member.balance))
+                    PpobInfoRow("Saldo deposit DigiPro", if (providerBalance != null) PpobMoney.rupiah(providerBalance!!) else "Belum tersedia")
                     OutlinedTextField(
-                        value = adjustDelta,
-                        onValueChange = { adjustDelta = it.filter { ch -> ch.isDigit() || ch == '-' }.take(10) },
-                        label = { Text("Perubahan (+/-)") },
+                        value = topupAmount,
+                        onValueChange = { topupAmount = it.filter(Char::isDigit).take(12); topupError = null },
+                        label = { Text("Nominal tambah saldo") },
+                        prefix = { Text("Rp ") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
-                        value = adjustNote,
-                        onValueChange = { adjustNote = it.take(120) },
-                        label = { Text("Alasan wajib") },
+                        value = topupNote,
+                        onValueChange = { topupNote = it.take(200); topupError = null },
+                        label = { Text("Catatan wajib") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (providerBalance != null && amountValue != null && amountValue > providerBalance!!) {
+                        Spacer(Modifier.height(4.dp))
+                        PpobNotice("Nominal melebihi saldo deposit DigiPro saat ini.", PpobTone.WARNING)
+                    }
+                    if (topupError != null) {
+                        Spacer(Modifier.height(4.dp))
+                        PpobNotice(topupError.orEmpty(), PpobTone.DANGER)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val delta = adjustDelta.toLongOrNull() ?: 0L
-                    if (delta != 0L && adjustNote.isNotBlank()) {
-                        scope.launch {
-                            repository.adminAdjustBalance(member.userId, delta, adjustNote)
-                                .onSuccess { notice = "Saldo disesuaikan." }
-                            adjustMember = null
-                        }
+                    val amount = topupAmount.filter(Char::isDigit).toLongOrNull()
+                    val amountError = PpobBillerTopupPolicy.validateAmount(amount)
+                    val noteError = PpobBillerTopupPolicy.validateNote(topupNote)
+                    if (amountError != null || noteError != null) {
+                        topupError = amountError ?: noteError
+                        return@TextButton
                     }
-                }) { Text("Simpan", style = ppobBody(12.sp, FontWeight.Bold, PpobBlue)) }
+                    if (actionLoading) return@TextButton
+                    scope.launch {
+                        repository.adminTopupBiller(member.userId, amount!!, topupNote.trim(), topupRequestId)
+                            .onSuccess { result ->
+                                topupMember = null
+                                notice = if (result.replayed) {
+                                    "Top up sudah tercatat sebelumnya."
+                                } else {
+                                    "Saldo ${member.fullName ?: member.username ?: "biller"} ditambah ${PpobMoney.rupiah(amount)}."
+                                }
+                            }
+                            .onFailure { topupError = it.message }
+                    }
+                }) {
+                    Text(
+                        if (actionLoading) "Memproses..." else "Tambah Saldo",
+                        style = ppobBody(12.sp, FontWeight.Bold, PpobBlue)
+                    )
+                }
             },
             dismissButton = {
-                TextButton(onClick = { adjustMember = null }) {
+                TextButton(onClick = { topupMember = null }) {
                     Text("Batal", style = ppobBody(12.sp, FontWeight.SemiBold))
                 }
             }
@@ -1678,6 +1705,7 @@ private fun PpobAdminScreen(onOpenIakDeposit: () -> Unit) {
     }
 }
 
+
 @Composable
 private fun AdminStatTile(
     label: String,
@@ -1745,471 +1773,4 @@ private fun roleColor(role: PpobRole): Color = when (role) {
     PpobRole.ADMIN -> PpobViolet
     PpobRole.KASIR -> PpobSky
     else -> PpobBlue
-}
-@Composable
-private fun DepositFieldRow(label: String, field: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = ppobBody(12.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurface),
-            modifier = Modifier.width(106.dp)
-        )
-        Box(modifier = Modifier.weight(1f)) { field() }
-    }
-}
-
-@Composable
-private fun QrisBadge() {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("QRIS", style = ppobHeading(11.sp, FontWeight.Black, Color(0xFF1F2937), letterSpacing = 0.2.sp))
-        Spacer(Modifier.width(5.dp))
-        Text(
-            "QR Code Standar\nPembayaran Nasional",
-            style = ppobBody(5.5.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 7.sp)
-        )
-    }
-}
-
-// ---------------------------------------------------------------------------
-// TOP UP SALDO PER USER VIA MIDTRANS (QRIS / VA + webhook + ledger)
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun PpobSelfTopUpScreen(
-    onBack: () -> Unit,
-    fromAdmin: Boolean = false
-) {
-    val repository = PpobRepository
-    val home by repository.home.collectAsState()
-    val topups by repository.topups.collectAsState()
-    val invoices by repository.topupInvoices.collectAsState()
-    val loading by repository.topupsLoading.collectAsState()
-    val invoicesLoading by repository.topupInvoicesLoading.collectAsState()
-    val actionLoading by repository.actionLoading.collectAsState()
-    val topupError by repository.topupsError.collectAsState()
-    val invoicesError by repository.topupInvoicesError.collectAsState()
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-
-    var nominalText by remember { mutableStateOf("100000") }
-    var method by remember { mutableStateOf("QRIS") }
-    var localError by remember { mutableStateOf<String?>(null) }
-    var notice by remember { mutableStateOf<String?>(null) }
-    var noticeTone by remember { mutableStateOf(PpobTone.INFO) }
-
-    val nominal = nominalText.toLongOrNull() ?: 0L
-    val walletBalance = home?.balance ?: 0L
-
-    LaunchedEffect(Unit) {
-        repository.loadHome(force = true)
-        repository.loadTopups()
-        repository.loadTopupInvoices()
-    }
-
-    fun openPayment(url: String?) {
-        if (url.isNullOrBlank()) {
-            localError = "Tautan pembayaran belum tersedia. Tekan Cek Status atau buat tagihan baru."
-            return
-        }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        runCatching { context.startActivity(intent) }
-            .onSuccess {
-                localError = null
-                noticeTone = PpobTone.INFO
-                notice = "Halaman pembayaran Midtrans dibuka di browser. Setelah membayar QRIS/VA, kembali ke aplikasi lalu tekan Cek Status."
-            }
-            .onFailure { localError = "Tidak dapat membuka browser: ${it.message}" }
-    }
-
-    fun createInvoice() {
-        val validation = PpobTopupRules.validateNominal(nominal)
-        if (validation != null) {
-            localError = validation
-            return
-        }
-        localError = null
-        notice = null
-        scope.launch {
-            repository.createMidtransTopup(nominal, method)
-                .onSuccess { invoice ->
-                    noticeTone = PpobTone.INFO
-                    notice = "Tagihan ${invoice.orderId} dibuat. Selesaikan pembayaran di halaman Midtrans."
-                    openPayment(invoice.redirectUrl)
-                }
-                .onFailure { localError = it.message }
-        }
-    }
-
-    fun checkStatus(orderId: String) {
-        localError = null
-        scope.launch {
-            repository.checkMidtransTopup(orderId)
-                .onSuccess { invoice ->
-                    when {
-                        invoice.isPaid -> {
-                            noticeTone = PpobTone.SUCCESS
-                            notice = "Pembayaran terverifikasi. Saldo Anda bertambah ${PpobMoney.rupiah(invoice.amount)}."
-                        }
-                        invoice.isPending -> {
-                            noticeTone = PpobTone.WARNING
-                            notice = "Pembayaran belum diterima Midtrans. Jika sudah membayar, tunggu beberapa saat lalu cek lagi."
-                        }
-                        else -> {
-                            noticeTone = PpobTone.DANGER
-                            notice = "Tagihan ${invoice.orderId}: ${PpobTopupRules.statusLabel(invoice.status)}."
-                        }
-                    }
-                }
-                .onFailure { localError = it.message }
-        }
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(PpobNavy, Color(0xFF12308A), PpobBlue)))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .align(Alignment.TopEnd)
-                        .offset(x = 48.dp, y = (-54).dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.07f))
-                )
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        PpobIconBadge(Icons.Outlined.AccountBalanceWallet, Color.White, size = 40.dp, iconSize = 20.dp, containerAlpha = 0.16f)
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "SALDO ANDA",
-                                style = ppobHeading(10.sp, FontWeight.Bold, Color.White.copy(alpha = 0.8f), letterSpacing = 1.1.sp)
-                            )
-                            Text(
-                                PpobMoney.rupiah(walletBalance),
-                                style = ppobMoney(26.sp, FontWeight.Black, Color.White)
-                            )
-                        }
-                        if (home?.member?.role != null) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(99.dp))
-                                    .background(Color.White.copy(alpha = 0.18f))
-                                    .padding(horizontal = 9.dp, vertical = 3.dp)
-                            ) {
-                                Text(
-                                    home?.member?.role?.label.orEmpty(),
-                                    style = ppobBody(9.sp, FontWeight.Bold, Color.White)
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        if (fromAdmin) {
-                            "Top up saldo biller via Midtrans (QRIS / Virtual Account)"
-                        } else {
-                            "Top up saldo pribadi via Midtrans (QRIS / Virtual Account)"
-                        },
-                        style = ppobBody(10.sp, FontWeight.Medium, Color.White.copy(alpha = 0.8f))
-                    )
-                }
-            }
-        }
-
-        item {
-            PpobNotice(
-                text = "Pilih nominal dan metode, lalu buat tagihan. Anda diarahkan ke halaman resmi Midtrans untuk membayar QRIS atau Virtual Account. " +
-                    "Saldo masuk otomatis ke wallet Anda setelah pembayaran terverifikasi (webhook/cek status Midtrans).",
-                tone = PpobTone.INFO
-            )
-        }
-
-        item {
-            PpobCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "Top Up Saldo",
-                    style = ppobHeading(20.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                )
-                Text(
-                    "Tagihan unik per akun, aman lewat Midtrans",
-                    style = ppobBody(11.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f))
-                Spacer(Modifier.height(12.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            if (method == "QRIS") "Bayar via QRIS" else "Bayar via Virtual Account",
-                            style = ppobHeading(13.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurface)
-                        )
-                        Text(
-                            "Metode Midtrans",
-                            style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                    QrisBadge()
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("QRIS" to "QRIS", "VA" to "Virtual Account").forEach { (value, label) ->
-                        val selected = method == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) PpobBlue.copy(alpha = 0.10f) else Color.Transparent)
-                                .border(
-                                    1.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant,
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .clickable { method = value; localError = null }
-                                .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                label,
-                                style = ppobBody(10.5.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(14.dp))
-                DepositFieldRow(label = "Nominal Top Up") {
-                    OutlinedTextField(
-                        value = nominalText,
-                        onValueChange = { nominalText = it.filter(Char::isDigit).take(9); localError = null },
-                        prefix = { Text("Rp") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        textStyle = ppobBody(12.5.sp, FontWeight.SemiBold),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth().testTag("ppob_topup_nominal")
-                    )
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(100_000L, 200_000L, 500_000L, 1_000_000L).forEach { value ->
-                        val selected = nominal == value
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(99.dp))
-                                .background(if (selected) PpobBlue.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                                .border(
-                                    0.8.dp,
-                                    if (selected) PpobBlue else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    RoundedCornerShape(99.dp)
-                                )
-                                .clickable { nominalText = value.toString(); localError = null }
-                                .padding(vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                PpobMoney.rupiahShort(value),
-                                style = ppobBody(9.5.sp, FontWeight.SemiBold, if (selected) PpobBlue else MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-                PpobNotice(
-                    text = "Minimal top up ${PpobMoney.rupiah(PpobTopupRules.MIN)} dan maksimal ${PpobMoney.rupiah(PpobTopupRules.MAX)}. " +
-                        "Biaya layanan mengikuti metode yang dipilih di halaman Midtrans. Tagihan QRIS berlaku sekitar 15 menit; Virtual Account mengikuti ketentuan Midtrans.",
-                    tone = PpobTone.INFO
-                )
-
-                if (localError != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(localError.orEmpty(), PpobTone.DANGER)
-                }
-                if (notice != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PpobNotice(notice.orEmpty(), noticeTone)
-                }
-
-                Spacer(Modifier.height(14.dp))
-                PpobGradientButton(
-                    text = if (actionLoading) "Memproses..." else "Buat Tagihan & Bayar",
-                    onClick = { createInvoice() },
-                    enabled = !actionLoading,
-                    icon = Icons.Outlined.QrCode2,
-                    modifier = Modifier.fillMaxWidth().testTag("ppob_topup_create")
-                )
-                Spacer(Modifier.height(4.dp))
-                TextButton(
-                    onClick = onBack,
-                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
-                ) {
-                    Text("Kembali", style = ppobBody(11.5.sp, FontWeight.SemiBold, PpobBlue))
-                }
-            }
-        }
-
-        item { PpobSectionLabel("Tagihan Top Up") }
-        if (invoicesError != null) item { PpobNotice(invoicesError.orEmpty(), PpobTone.DANGER) }
-        if (invoicesLoading && invoices.isEmpty()) item { PpobLoading() }
-        if (invoices.isEmpty() && !invoicesLoading) {
-            item {
-                PpobEmptyState(
-                    icon = Icons.Outlined.ReceiptLong,
-                    title = "Belum ada tagihan top up",
-                    subtitle = "Tagihan Midtrans yang Anda buat akan muncul di sini sampai pembayaran selesai."
-                )
-            }
-        } else {
-            items(invoices.take(5), key = { it.id }) { invoice ->
-                TopupInvoiceRow(
-                    invoice = invoice,
-                    actionLoading = actionLoading,
-                    onOpen = { openPayment(invoice.redirectUrl) },
-                    onCheck = { checkStatus(invoice.orderId) }
-                )
-            }
-        }
-
-        item { PpobSectionLabel("Riwayat Saldo Masuk") }
-        if (topupError != null) item { PpobNotice(topupError.orEmpty(), PpobTone.DANGER) }
-        if (loading) item { PpobLoading() }
-        if (topups.isEmpty() && !loading) {
-            item {
-                PpobEmptyState(
-                    icon = Icons.Outlined.History,
-                    title = "Belum ada saldo masuk",
-                    subtitle = "Top up yang sudah terverifikasi akan muncul di sini beserta statusnya."
-                )
-            }
-        } else {
-            items(topups, key = { it.id }) { topup -> TopupRow(topup) }
-        }
-    }
-}
-
-@Composable
-private fun TopupInvoiceRow(
-    invoice: PpobTopupInvoice,
-    actionLoading: Boolean,
-    onOpen: () -> Unit,
-    onCheck: () -> Unit
-) {
-    val color = when {
-        invoice.isPaid -> PpobTeal
-        invoice.status.equals("EXPIRED", true) || invoice.status.equals("FAILED", true) || invoice.status.equals("CANCELLED", true) -> PpobDanger
-        else -> Color(0xFFB45309)
-    }
-    PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PpobIconBadge(Icons.Outlined.ReceiptLong, color, size = 38.dp, iconSize = 18.dp)
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        PpobMoney.rupiah(invoice.amount),
-                        style = ppobMoney(15.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                    )
-                    Text(
-                        "${if (invoice.paymentType == "QRIS") "QRIS" else "Virtual Account"}  ${invoice.orderId}",
-                        style = ppobBody(9.5.sp, FontWeight.Medium, MaterialTheme.colorScheme.onSurfaceVariant),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                PpobPill(PpobTopupRules.statusLabel(invoice.status), color)
-            }
-            if (invoice.isPending) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!invoice.redirectUrl.isNullOrBlank()) {
-                        OutlinedButton(
-                            onClick = onOpen,
-                            shape = RoundedCornerShape(11.dp),
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                        ) {
-                            Text("Buka Pembayaran", style = ppobBody(10.5.sp, FontWeight.SemiBold), maxLines = 1)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onCheck,
-                        enabled = !actionLoading,
-                        shape = RoundedCornerShape(11.dp),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                    ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Cek Status", style = ppobBody(10.5.sp, FontWeight.SemiBold), maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopupRow(topup: PpobTopup) {
-    val color = when (topup.status.uppercase()) {
-        "APPROVED" -> PpobTeal
-        "REJECTED" -> PpobDanger
-        else -> Color(0xFFB45309)
-    }
-    val label = when (topup.status.uppercase()) {
-        "APPROVED" -> if (topup.autoVerified) "Berhasil ΓÇó Otomatis" else "Disetujui"
-        "REJECTED" -> "Ditolak"
-        else -> "Menunggu Dana"
-    }
-    PpobCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PpobIconBadge(Icons.Outlined.AccountBalanceWallet, color, size = 38.dp, iconSize = 18.dp)
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    PpobMoney.rupiah(topup.amount),
-                    style = ppobMoney(15.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
-                )
-                topup.depositCode?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        "Kode $it ΓÇó ${topup.method}",
-                        style = ppobBody(10.sp, FontWeight.SemiBold, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                } ?: Text(
-                    "${topup.method} ΓÇó ${topup.createdAt?.take(16)?.replace('T', ' ') ?: "-"}",
-                    style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                )
-                if (topup.depositCode != null) {
-                    Text(
-                        "Biaya ${PpobMoney.rupiah(topup.fee)} ΓÇó Transfer ${PpobMoney.rupiah(topup.totalTransfer)}",
-                        style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                    Text(
-                        topup.createdAt?.take(16)?.replace('T', ' ') ?: "-",
-                        style = ppobBody(9.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
-                    )
-                }
-                topup.note?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant))
-                }
-            }
-            PpobPill(label, color)
-        }
-    }
 }

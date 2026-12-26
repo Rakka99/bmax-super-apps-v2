@@ -25,8 +25,8 @@ class PpobErrorMessageTest {
 
     @Test
     fun `json tanpa message memakai fallback kode terdaftar`() {
-        val raw = """{"success":false,"code":"PPOB_DEPOSIT_MAX"}"""
-        assertEquals("Maksimal deposit IAK Rp 1.000.000 (kecuali akun diberi izin nominal bebas).", PpobErrorMessage.friendly(raw))
+        val raw = """{"success":false,"code":"PPOB_INVALID_AMOUNT"}"""
+        assertEquals("Nominal harus lebih dari Rp 0.", PpobErrorMessage.friendly(raw))
     }
 
     @Test
@@ -53,8 +53,8 @@ class PpobErrorMessageTest {
     @Test
     fun `kompatibilitas error lama berbasis substring tetap berjalan`() {
         assertEquals(
-            "Kode deposit tidak valid (4–40 karakter huruf/angka).",
-            PpobErrorMessage.friendly("PostgrestException: PPOB_DEPOSIT_CODE_INVALID")
+            "Catatan wajib diisi.",
+            PpobErrorMessage.friendly("PostgrestException: PPOB_NOTE_REQUIRED")
         )
         assertEquals(
             "Terjadi kesalahan. Coba lagi.",

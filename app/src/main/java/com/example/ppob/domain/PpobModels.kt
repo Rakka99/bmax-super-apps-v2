@@ -2,15 +2,13 @@ package com.example.ppob.domain
 
 import com.example.ppob.data.PpobAdminHomeDto
 import com.example.ppob.data.PpobAdminMemberDto
-import com.example.ppob.data.PpobAdminTopupDto
 import com.example.ppob.data.PpobHomeDto
 import com.example.ppob.data.PpobInquiryDto
 import com.example.ppob.data.PpobMemberDto
-import com.example.ppob.data.PpobTopupDto
-import com.example.ppob.data.PpobTopupInvoiceDto
 import com.example.ppob.data.PpobTransactionDto
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.UUID
 
 enum class PpobRole {
     OWNER, ADMIN, MITRA, KASIR, UNKNOWN;
@@ -26,6 +24,9 @@ enum class PpobRole {
 
     val isAdmin: Boolean
         get() = this == OWNER || this == ADMIN
+
+    val isBiller: Boolean
+        get() = this == MITRA || this == KASIR
 
     companion object {
         fun from(raw: String?): PpobRole = when (raw?.trim()?.uppercase()) {
@@ -135,64 +136,11 @@ data class PpobPayResult(
     val message: String?
 )
 
-data class PpobTopup(
-    val id: String,
-    val amount: Long,
-    val method: String,
-    val proofPath: String?,
-    val status: String,
-    val note: String?,
-    val createdAt: String?,
-    val reviewedAt: String?,
-    val depositCode: String?,
-    val fee: Long,
-    val totalTransfer: Long,
-    val iakBalanceAfter: Long?,
-    val autoVerified: Boolean
-)
-
-data class PpobTopupClaimResult(
-    val verified: Boolean,
-    val already: Boolean,
-    val walletBalance: Long?,
-    val iakBalance: Long?,
-    val topup: PpobTopup?,
-    val code: String?,
-    val message: String?
-)
-
-data class PpobTopupInvoice(
-    val id: String,
-    val orderId: String,
-    val amount: Long,
-    val fee: Long,
-    val paymentType: String,
-    val bank: String?,
-    val status: String,
-    val vaNumber: String?,
-    val qrString: String?,
-    val qrUrl: String?,
-    val redirectUrl: String?,
-    val midtransTransactionId: String?,
-    val midtransStatus: String?,
-    val fraudStatus: String?,
-    val paidAt: String?,
-    val expiresAt: String?,
-    val createdAt: String?
-) {
-    val isPaid: Boolean get() = status.equals("PAID", ignoreCase = true)
-    val isPending: Boolean get() = status.equals("PENDING", ignoreCase = true)
-    val isFinal: Boolean
-        get() = status.uppercase() in setOf("PAID", "EXPIRED", "FAILED", "CANCELLED")
-}
-
 data class PpobAdminHome(
     val enabled: Boolean,
     val payEnabled: Boolean,
     val members: Long,
     val totalBalance: Long,
-    val pendingTopups: Long,
-    val pendingTopupAmount: Long,
     val unresolved: Long,
     val todayCount: Long,
     val todayVolume: Long,
@@ -213,20 +161,6 @@ data class PpobAdminMember(
     val canEditFee: Boolean
 )
 
-data class PpobAdminTopup(
-    val id: String,
-    val userId: String,
-    val fullName: String?,
-    val username: String?,
-    val amount: Long,
-    val method: String,
-    val proofPath: String?,
-    val status: String,
-    val note: String?,
-    val createdAt: String?,
-    val balance: Long
-)
-
 /** Validasi murni agar aturan fee sama di UI, unit test, dan server. */
 object PpobFeePolicy {
     fun validate(fee: Long, min: Long, max: Long): String? = when {
@@ -238,24 +172,19 @@ object PpobFeePolicy {
     }
 }
 
-/** Batas nominal top up saldo via Midtrans (sama dengan constraint DB). */
-object PpobTopupRules {
-    const val MIN = 10_000L
-    const val MAX = 50_000_000L
-
-    fun validateNominal(amount: Long): String? = when {
-        amount < MIN -> "Minimal top up ${PpobMoney.rupiah(MIN)}."
-        amount > MAX -> "Maksimal top up ${PpobMoney.rupiah(MAX)}."
+/** Aturan kredit saldo biller oleh Admin PPOB (sama dengan RPC server). */
+object PpobBillerTopupPolicy {
+    fun validateAmount(amount: Long?): String? = when {
+        amount == null || amount <= 0L -> "Nominal harus lebih dari Rp 0."
         else -> null
     }
 
-    fun statusLabel(status: String): String = when (status.uppercase()) {
-        "PAID" -> "Lunas"
-        "EXPIRED" -> "Kedaluwarsa"
-        "FAILED" -> "Gagal"
-        "CANCELLED" -> "Dibatalkan"
-        else -> "Menunggu Pembayaran"
+    fun validateNote(note: String?): String? = when {
+        note.isNullOrBlank() -> "Catatan wajib diisi."
+        else -> null
     }
+
+    fun newRequestId(): String = UUID.randomUUID().toString()
 }
 
 object PpobMoney {
@@ -330,49 +259,11 @@ fun PpobInquiryDto.toDomain(): PpobInquiry = PpobInquiry(
     message = message
 )
 
-fun PpobTopupDto.toDomain(): PpobTopup = PpobTopup(
-    id = id,
-    amount = amount,
-    method = method,
-    proofPath = proofPath,
-    status = status,
-    note = note,
-    createdAt = createdAt,
-    reviewedAt = reviewedAt,
-    depositCode = depositCode,
-    fee = fee,
-    totalTransfer = totalTransfer ?: (amount + fee),
-    iakBalanceAfter = iakBalanceAfter,
-    autoVerified = autoVerified
-)
-
-fun PpobTopupInvoiceDto.toDomain(): PpobTopupInvoice = PpobTopupInvoice(
-    id = id,
-    orderId = orderId,
-    amount = amount,
-    fee = fee,
-    paymentType = paymentType,
-    bank = bank,
-    status = status,
-    vaNumber = vaNumber,
-    qrString = qrString,
-    qrUrl = qrUrl,
-    redirectUrl = redirectUrl,
-    midtransTransactionId = midtransTransactionId,
-    midtransStatus = midtransStatus,
-    fraudStatus = fraudStatus,
-    paidAt = paidAt,
-    expiresAt = expiresAt,
-    createdAt = createdAt
-)
-
 fun PpobAdminHomeDto.toDomain(): PpobAdminHome = PpobAdminHome(
     enabled = enabled,
     payEnabled = payEnabled,
     members = members,
     totalBalance = totalBalance,
-    pendingTopups = pendingTopups,
-    pendingTopupAmount = pendingTopupAmount,
     unresolved = unresolved,
     todayCount = today.count,
     todayVolume = today.volume,
@@ -391,18 +282,4 @@ fun PpobAdminMemberDto.toDomain(): PpobAdminMember = PpobAdminMember(
     adminFeeMin = adminFeeMin,
     adminFeeMax = adminFeeMax,
     canEditFee = canEditFee
-)
-
-fun PpobAdminTopupDto.toDomain(): PpobAdminTopup = PpobAdminTopup(
-    id = id,
-    userId = userId,
-    fullName = fullName,
-    username = username,
-    amount = amount,
-    method = method,
-    proofPath = proofPath,
-    status = status,
-    note = note,
-    createdAt = createdAt,
-    balance = balance
 )

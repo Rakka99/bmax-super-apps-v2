@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * DTO PPOB — semua nama kolom mengikuti respons PostgREST/edge function
+ * DTO PPOB - semua nama kolom mengikuti respons PostgREST/edge function
  * (snake_case) agar tidak ada transformasi diam-diam di jalur uang.
  */
 
@@ -65,36 +65,6 @@ data class PpobTransactionDto(
 )
 
 @Serializable
-data class PpobTopupDto(
-    val id: String = "",
-    @SerialName("user_id") val userId: String = "",
-    val amount: Long = 0,
-    val method: String = "",
-    @SerialName("proof_path") val proofPath: String? = null,
-    val status: String = "",
-    val note: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("reviewed_at") val reviewedAt: String? = null,
-    @SerialName("deposit_code") val depositCode: String? = null,
-    val fee: Long = 0,
-    @SerialName("total_transfer") val totalTransfer: Long? = null,
-    @SerialName("iak_balance_after") val iakBalanceAfter: Long? = null,
-    @SerialName("auto_verified") val autoVerified: Boolean = false
-)
-
-@Serializable
-data class PpobTopupClaimResponseDto(
-    val success: Boolean = false,
-    val verified: Boolean = false,
-    val already: Boolean = false,
-    @SerialName("wallet_balance") val walletBalance: Long? = null,
-    @SerialName("iak_balance") val iakBalance: Long? = null,
-    val topup: PpobTopupDto? = null,
-    val code: String? = null,
-    val message: String? = null
-)
-
-@Serializable
 data class PpobTransactionDetailDto(
     val transaction: PpobTransactionDto = PpobTransactionDto(),
     val events: List<PpobTransactionEventDto> = emptyList()
@@ -108,7 +78,7 @@ data class PpobTransactionEventDto(
 )
 
 // ---------------------------------------------------------------------------
-// Edge function ppob-iak
+// Edge function ppob-digipro
 // ---------------------------------------------------------------------------
 
 @Serializable
@@ -116,11 +86,7 @@ data class PpobActionRequest(
     val action: String,
     val idpel: String? = null,
     @SerialName("admin_fee") val adminFee: Long? = null,
-    @SerialName("ref_id") val refId: String? = null,
-    @SerialName("deposit_code") val depositCode: String? = null,
-    val nominal: Long? = null,
-    val fee: Long? = null,
-    val method: String? = null
+    @SerialName("ref_id") val refId: String? = null
 )
 
 @Serializable
@@ -162,6 +128,16 @@ data class PpobPayResponseDto(
     val message: String? = null
 )
 
+@Serializable
+data class PpobBalanceResponseDto(
+    val success: Boolean = false,
+    val action: String? = null,
+    val provider: String? = null,
+    val balance: Long? = null,
+    val code: String? = null,
+    val message: String? = null
+)
+
 // ---------------------------------------------------------------------------
 // Admin
 // ---------------------------------------------------------------------------
@@ -172,8 +148,6 @@ data class PpobAdminHomeDto(
     @SerialName("pay_enabled") val payEnabled: Boolean = false,
     val members: Long = 0,
     @SerialName("total_balance") val totalBalance: Long = 0,
-    @SerialName("pending_topups") val pendingTopups: Long = 0,
-    @SerialName("pending_topup_amount") val pendingTopupAmount: Long = 0,
     val unresolved: Long = 0,
     val today: PpobTodayDto = PpobTodayDto()
 )
@@ -195,60 +169,11 @@ data class PpobAdminMemberDto(
 )
 
 @Serializable
-data class PpobAdminTopupDto(
-    val id: String = "",
-    @SerialName("user_id") val userId: String = "",
-    @SerialName("full_name") val fullName: String? = null,
-    val username: String? = null,
-    val amount: Long = 0,
-    val method: String = "",
-    @SerialName("proof_path") val proofPath: String? = null,
-    val status: String = "",
-    val note: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("reviewed_at") val reviewedAt: String? = null,
-    val balance: Long = 0
-)
-
-// ---------------------------------------------------------------------------
-// Edge function ppob-midtrans (top up per user via Midtrans Snap)
-// ---------------------------------------------------------------------------
-
-@Serializable
-data class PpobMidtransRequest(
-    val action: String,
-    val amount: Long? = null,
-    val method: String? = null,
-    @SerialName("order_id") val orderId: String? = null
-)
-
-@Serializable
-data class PpobTopupInvoiceDto(
-    val id: String = "",
-    @SerialName("order_id") val orderId: String = "",
-    val amount: Long = 0,
-    val fee: Long = 0,
-    @SerialName("payment_type") val paymentType: String = "",
-    val bank: String? = null,
-    val status: String = "",
-    @SerialName("va_number") val vaNumber: String? = null,
-    @SerialName("qr_string") val qrString: String? = null,
-    @SerialName("qr_url") val qrUrl: String? = null,
-    @SerialName("redirect_url") val redirectUrl: String? = null,
-    @SerialName("midtrans_transaction_id") val midtransTransactionId: String? = null,
-    @SerialName("midtrans_status") val midtransStatus: String? = null,
-    @SerialName("fraud_status") val fraudStatus: String? = null,
-    @SerialName("paid_at") val paidAt: String? = null,
-    @SerialName("expires_at") val expiresAt: String? = null,
-    @SerialName("created_at") val createdAt: String? = null
-)
-
-@Serializable
-data class PpobMidtransResponseDto(
+data class PpobAdminTopupResultDto(
     val success: Boolean = false,
-    val action: String? = null,
-    val invoice: PpobTopupInvoiceDto? = null,
-    @SerialName("wallet_balance") val walletBalance: Long? = null,
-    val code: String? = null,
-    val message: String? = null
+    val balance: Long = 0,
+    val delta: Long = 0,
+    @SerialName("request_id") val requestId: String? = null,
+    @SerialName("user_id") val userId: String? = null,
+    val replayed: Boolean = false
 )

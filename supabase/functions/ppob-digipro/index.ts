@@ -12,13 +12,16 @@
  *     (provider_ref_id) dipakai ulang untuk pay-pasca & status-pasca.
  *   * Wallet dipotong atomik lewat RPC; refund HANYA pada outcome FAILED yang
  *     refundable. UNKNOWN/PENDING tidak pernah direfund dan tidak pernah SUCCESS.
- *   * Aksi top up IAK (`iak_balance`, `topup_claim`) sudah dipensiunkan; top up
- *     saldo memakai `ppob-midtrans`.
+ *   * Aksi top up lama (`iak_balance`, `topup_claim`) sudah dipensiunkan (410);
+ *     saldo biller hanya ditambahkan Admin PPOB lewat RPC ledger.
+ *   * Aksi `balance` khusus PPOB ADMIN/OWNER aktif: baca saldo deposit DigiPro
+ *     resmi lewat cek-saldo. Kredensial hanya dari env server.
  *
  * Body:
  *   { "action": "inquiry", "idpel": "53511..." }
  *   { "action": "pay", "idpel": "53511...", "admin_fee": 3000, "ref_id": "PPOB..." }
  *   { "action": "status", "ref_id": "PPOB..." }
+ *   { "action": "balance" }
  * ============================================================================
  */
 
@@ -28,6 +31,7 @@ import {
   DIGIPRO_CLIENT_REASONS,
   type DigiProRcDisposition,
 } from '../_shared/digipro-rc.ts'
+import { callDigiProBalance } from '../_shared/digipro-balance.ts'
 import {
   DIGIPRO_STATUS_REASONS,
   callDigiProInquiry,
@@ -221,7 +225,7 @@ async function runDigiProInquiry(
     url: config.url,
     username: config.username,
     apiKey: config.apiKey,
-    plnCode: config.plnCode,
+    inquiryCode: config.inquiryCode,
     idpel,
     timeoutMs: config.timeoutMs,
     refId,
@@ -335,17 +339,66 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({})) as Record<string, unknown>
     const action = String(body.action ?? '').trim().toLowerCase()
 
-    // Aksi top up IAK resmi dipensiunkan. Top up saldo per user memakai
-    // edge function terpisah `ppob-midtrans`.
+    // Aksi top up lama (IAK/Midtrans) sudah dipensiunkan. Saldo biller hanya
+    // ditambahkan oleh Admin PPOB lewat RPC ledger `ppob_admin_topup_biller`.
     if (action === 'iak_balance' || action === 'topup_claim') {
       return jsonResponse(
         {
           success: false,
+          action,
           code: 'ACTION_RETIRED',
-          message: 'Top up deposit IAK sudah tidak digunakan. Silakan gunakan top up saldo via Midtrans.',
+          message: 'Top up saldo mandiri sudah tidak digunakan. Saldo biller ditambahkan oleh Admin PPOB.',
         },
         410,
       )
+    }
+
+    // -----------------------------------------------------------------------
+    // BALANCE (khusus admin PPOB aktif; baca deposit DigiPro resmi)
+    // -----------------------------------------------------------------------
+    if (action === 'balance') {
+      if (member.role !== 'OWNER' && member.role !== 'ADMIN') {
+        return jsonResponse(
+          {
+            success: false,
+            action: 'balance',
+            code: 'FORBIDDEN',
+            message: 'Hanya Admin PPOB yang dapat melihat saldo DigiPro.',
+          },
+          403,
+        )
+      }
+
+      const balanceResult = await callDigiProBalance({
+        username: env('DIGIPRO_USERNAME') ?? '',
+        apiKey: env('DIGIPRO_API_KEY') ?? '',
+        url: env('DIGIPRO_BALANCE_URL'),
+        timeoutMs: Number(env('DIGIPRO_TIMEOUT_MS') ?? '') || undefined,
+      })
+      if (!balanceResult.ok) {
+        const status = balanceResult.code === 'DIGIPRO_NOT_CONFIGURED'
+          ? 500
+          : balanceResult.code === 'DIGIPRO_TIMEOUT'
+            ? 504
+            : 502
+        return jsonResponse(
+          {
+            success: false,
+            action: 'balance',
+            provider: 'DIGIPRO',
+            code: balanceResult.code ?? 'DIGIPRO_BALANCE_ERROR',
+            message: balanceResult.message ?? 'Saldo DigiPro belum dapat dibaca.',
+          },
+          status,
+        )
+      }
+
+      return jsonResponse({
+        success: true,
+        action: 'balance',
+        provider: 'DIGIPRO',
+        balance: balanceResult.balance,
+      })
     }
 
     if (action !== 'inquiry' && action !== 'pay' && action !== 'status') {
@@ -613,7 +666,7 @@ Deno.serve(async (req) => {
         url: config.url,
         username: config.username,
         apiKey: config.apiKey,
-        plnCode: config.plnCode,
+        paymentCode: config.paymentCode,
         idpel: tx.idpel,
         timeoutMs: config.timeoutMs,
         refId: tx.providerRefId,
@@ -832,7 +885,7 @@ Deno.serve(async (req) => {
         url: config.url,
         username: config.username,
         apiKey: config.apiKey,
-        plnCode: config.plnCode,
+        paymentCode: config.paymentCode,
         idpel: expectation.idpel,
         timeoutMs: config.timeoutMs,
         refId: expectation.providerRefId,

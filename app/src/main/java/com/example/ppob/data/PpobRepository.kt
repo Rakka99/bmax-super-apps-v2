@@ -1,16 +1,14 @@
 package com.example.ppob.data
 
 import com.example.data.network.SupabaseClient
+import com.example.ppob.data.PpobAdminTopupResultDto
 import com.example.ppob.domain.PpobAdminHome
 import com.example.ppob.domain.PpobAdminMember
-import com.example.ppob.domain.PpobAdminTopup
+import com.example.ppob.domain.PpobBillerTopupPolicy
 import com.example.ppob.domain.PpobErrorMessage
 import com.example.ppob.domain.PpobHome
 import com.example.ppob.domain.PpobInquiry
 import com.example.ppob.domain.PpobPayResult
-import com.example.ppob.domain.PpobTopup
-import com.example.ppob.domain.PpobTopupClaimResult
-import com.example.ppob.domain.PpobTopupInvoice
 import com.example.ppob.domain.PpobTransaction
 import com.example.ppob.domain.PpobTransactionStatus
 import com.example.ppob.domain.toDomain
@@ -64,24 +62,6 @@ object PpobRepository {
     private val _transactionsError = MutableStateFlow<String?>(null)
     val transactionsError: StateFlow<String?> = _transactionsError.asStateFlow()
 
-    private val _topups = MutableStateFlow<List<PpobTopup>>(emptyList())
-    val topups: StateFlow<List<PpobTopup>> = _topups.asStateFlow()
-
-    private val _topupsLoading = MutableStateFlow(false)
-    val topupsLoading: StateFlow<Boolean> = _topupsLoading.asStateFlow()
-
-    private val _topupsError = MutableStateFlow<String?>(null)
-    val topupsError: StateFlow<String?> = _topupsError.asStateFlow()
-
-    private val _topupInvoices = MutableStateFlow<List<PpobTopupInvoice>>(emptyList())
-    val topupInvoices: StateFlow<List<PpobTopupInvoice>> = _topupInvoices.asStateFlow()
-
-    private val _topupInvoicesLoading = MutableStateFlow(false)
-    val topupInvoicesLoading: StateFlow<Boolean> = _topupInvoicesLoading.asStateFlow()
-
-    private val _topupInvoicesError = MutableStateFlow<String?>(null)
-    val topupInvoicesError: StateFlow<String?> = _topupInvoicesError.asStateFlow()
-
     private val _actionLoading = MutableStateFlow(false)
     val actionLoading: StateFlow<Boolean> = _actionLoading.asStateFlow()
 
@@ -91,12 +71,17 @@ object PpobRepository {
     private val _adminMembers = MutableStateFlow<List<PpobAdminMember>>(emptyList())
     val adminMembers: StateFlow<List<PpobAdminMember>> = _adminMembers.asStateFlow()
 
-    private val _adminTopups = MutableStateFlow<List<PpobAdminTopup>>(emptyList())
-    val adminTopups: StateFlow<List<PpobAdminTopup>> = _adminTopups.asStateFlow()
-
     private val _adminError = MutableStateFlow<String?>(null)
     val adminError: StateFlow<String?> = _adminError.asStateFlow()
 
+    private val _providerBalance = MutableStateFlow<Long?>(null)
+    val providerBalance: StateFlow<Long?> = _providerBalance.asStateFlow()
+
+    private val _providerBalanceLoading = MutableStateFlow(false)
+    val providerBalanceLoading: StateFlow<Boolean> = _providerBalanceLoading.asStateFlow()
+
+    private val _providerBalanceError = MutableStateFlow<String?>(null)
+    val providerBalanceError: StateFlow<String?> = _providerBalanceError.asStateFlow()
 
     private var homeLoadedAtMs: Long = 0L
     private val homeTtlMs: Long = 20_000L
@@ -106,14 +91,11 @@ object PpobRepository {
         _homeError.value = null
         _transactions.value = emptyList()
         _transactionsError.value = null
-        _topups.value = emptyList()
-        _topupsError.value = null
-        _topupInvoices.value = emptyList()
-        _topupInvoicesError.value = null
         _adminHome.value = null
         _adminMembers.value = emptyList()
-        _adminTopups.value = emptyList()
         _adminError.value = null
+        _providerBalance.value = null
+        _providerBalanceError.value = null
         homeLoadedAtMs = 0L
     }
 
@@ -185,46 +167,6 @@ object PpobRepository {
         }
     }
 
-    suspend fun loadTopups(): Result<List<PpobTopup>> {
-        _topupsLoading.value = true
-        _topupsError.value = null
-        return try {
-            val rows = client.postgrest.rpc(
-                "ppob_my_topups",
-                buildJsonObject { put("p_limit", 30) }
-            ).decodeList<PpobTopupDto>()
-            val mapped = rows.map { it.toDomain() }
-            _topups.value = mapped
-            Result.success(mapped)
-        } catch (e: Exception) {
-            val message = friendlyError(e)
-            _topupsError.value = message
-            Result.failure(IllegalStateException(message, e))
-        } finally {
-            _topupsLoading.value = false
-        }
-    }
-
-    suspend fun requestTopup(amount: Long, method: String, reference: String?): Result<Unit> {
-        _actionLoading.value = true
-        return try {
-            client.postgrest.rpc(
-                "ppob_request_topup",
-                buildJsonObject {
-                    put("p_amount", amount)
-                    put("p_method", method)
-                    put("p_proof_path", reference?.trim()?.ifBlank { null })
-                }
-            )
-            loadTopups()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
     suspend fun setAdminFee(fee: Long): Result<Unit> {
         _actionLoading.value = true
         return try {
@@ -289,9 +231,6 @@ object PpobRepository {
             }
             Result.success(result)
         } catch (e: Exception) {
-            // Edge function mengembalikan status non-2xx untuk kegagalan yang tetap
-            // terstruktur (mis. FAILED setelah refund). Parse payload-nya agar UI bisa
-            // menampilkan kartu hasil pembayaran, bukan JSON mentah sebagai error biasa.
             val structured = parsePayFailure(e)
             val serverResponded = PpobErrorMessage.parse(e.message) != null ||
                 e.javaClass.simpleName.contains("RestException")
@@ -356,87 +295,6 @@ object PpobRepository {
     }
 
     // -----------------------------------------------------------------------
-    // Top up saldo per user via Midtrans (invoice unik + webhook + ledger)
-    // -----------------------------------------------------------------------
-
-    suspend fun loadTopupInvoices(): Result<List<PpobTopupInvoice>> {
-        _topupInvoicesLoading.value = true
-        _topupInvoicesError.value = null
-        return try {
-            val rows = client.postgrest.rpc(
-                "ppob_my_topup_invoices",
-                buildJsonObject { put("p_limit", 20) }
-            ).decodeList<PpobTopupInvoiceDto>()
-            val mapped = rows.map { it.toDomain() }
-            _topupInvoices.value = mapped
-            Result.success(mapped)
-        } catch (e: Exception) {
-            val message = friendlyError(e)
-            _topupInvoicesError.value = message
-            Result.failure(IllegalStateException(message, e))
-        } finally {
-            _topupInvoicesLoading.value = false
-        }
-    }
-
-    suspend fun createMidtransTopup(amount: Long, method: String): Result<PpobTopupInvoice> {
-        _actionLoading.value = true
-        return try {
-            val response = client.functions.invoke("ppob-midtrans") {
-                contentType(ContentType.Application.Json)
-                accept(ContentType.Application.Json)
-                setBody(PpobMidtransRequest(action = "create", amount = amount, method = method))
-            }.body<PpobMidtransResponseDto>()
-            val invoice = response.invoice
-            if (!response.success || invoice == null) {
-                Result.failure(
-                    IllegalStateException(
-                        response.message?.ifBlank { null } ?: "Tagihan top up gagal dibuat."
-                    )
-                )
-            } else {
-                loadTopupInvoices()
-                Result.success(invoice.toDomain())
-            }
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
-    suspend fun checkMidtransTopup(orderId: String): Result<PpobTopupInvoice> {
-        _actionLoading.value = true
-        return try {
-            val response = client.functions.invoke("ppob-midtrans") {
-                contentType(ContentType.Application.Json)
-                accept(ContentType.Application.Json)
-                setBody(PpobMidtransRequest(action = "status", orderId = orderId))
-            }.body<PpobMidtransResponseDto>()
-            val invoice = response.invoice
-            if (!response.success || invoice == null) {
-                Result.failure(
-                    IllegalStateException(
-                        response.message?.ifBlank { null } ?: "Status pembayaran belum dapat dicek."
-                    )
-                )
-            } else {
-                val mapped = invoice.toDomain()
-                if (mapped.isPaid) {
-                    loadHome(force = true)
-                    loadTopups()
-                }
-                loadTopupInvoices()
-                Result.success(mapped)
-            }
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
-    // -----------------------------------------------------------------------
     // Admin PPOB
     // -----------------------------------------------------------------------
 
@@ -464,43 +322,6 @@ object PpobRepository {
             val message = friendlyError(e)
             _adminError.value = message
             Result.failure(IllegalStateException(message, e))
-        }
-    }
-
-    suspend fun loadAdminTopups(status: String = "PENDING"): Result<List<PpobAdminTopup>> {
-        return try {
-            val rows = client.postgrest.rpc(
-                "ppob_admin_list_topups",
-                buildJsonObject { put("p_status", status) }
-            ).decodeList<PpobAdminTopupDto>()
-            val mapped = rows.map { it.toDomain() }
-            _adminTopups.value = mapped
-            Result.success(mapped)
-        } catch (e: Exception) {
-            val message = friendlyError(e)
-            _adminError.value = message
-            Result.failure(IllegalStateException(message, e))
-        }
-    }
-
-    suspend fun reviewTopup(id: String, approve: Boolean, note: String?): Result<Unit> {
-        _actionLoading.value = true
-        return try {
-            client.postgrest.rpc(
-                "ppob_admin_review_topup",
-                buildJsonObject {
-                    put("p_topup_id", id)
-                    put("p_approve", approve)
-                    put("p_note", note?.trim()?.ifBlank { null })
-                }
-            )
-            loadAdminTopups("PENDING")
-            loadAdminHome()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
         }
     }
 
@@ -537,27 +358,6 @@ object PpobRepository {
         }
     }
 
-    suspend fun adminAdjustBalance(userId: String, delta: Long, note: String): Result<Unit> {
-        _actionLoading.value = true
-        return try {
-            client.postgrest.rpc(
-                "ppob_admin_adjust_balance",
-                buildJsonObject {
-                    put("p_user_id", userId)
-                    put("p_delta", delta)
-                    put("p_note", note)
-                }
-            )
-            loadAdminMembers()
-            loadAdminHome()
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(IllegalStateException(friendlyError(e), e))
-        } finally {
-            _actionLoading.value = false
-        }
-    }
-
     suspend fun setAdminFlags(enabled: Boolean, payEnabled: Boolean): Result<Unit> {
         _actionLoading.value = true
         return try {
@@ -578,12 +378,74 @@ object PpobRepository {
         }
     }
 
+    // -----------------------------------------------------------------------
+    // Saldo deposit DigiPro (resmi cek-saldo) - khusus admin PPOB
+    // -----------------------------------------------------------------------
+
+    suspend fun loadProviderBalance(): Result<Long> {
+        _providerBalanceLoading.value = true
+        _providerBalanceError.value = null
+        return try {
+            val response = client.functions.invoke("ppob-digipro") {
+                contentType(ContentType.Application.Json)
+                accept(ContentType.Application.Json)
+                setBody(PpobActionRequest(action = "balance"))
+            }.body<PpobBalanceResponseDto>()
+            val balance = response.balance
+            if (!response.success || balance == null) {
+                val message = response.message?.ifBlank { null }
+                    ?: PpobErrorMessage.friendly(response.code ?: "")
+                throw IllegalStateException(message)
+            }
+            _providerBalance.value = balance
+            Result.success(balance)
+        } catch (e: Exception) {
+            val message = friendlyError(e)
+            _providerBalanceError.value = message
+            Result.failure(IllegalStateException(message, e))
+        } finally {
+            _providerBalanceLoading.value = false
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Admin -> biller wallet (idempoten, request UUID)
+    // -----------------------------------------------------------------------
+
+    suspend fun adminTopupBiller(
+        userId: String,
+        amount: Long,
+        note: String,
+        requestId: String = PpobBillerTopupPolicy.newRequestId()
+    ): Result<PpobAdminTopupResultDto> {
+        _actionLoading.value = true
+        return try {
+            val raw = client.postgrest.rpc(
+                "ppob_admin_topup_biller",
+                buildJsonObject {
+                    put("p_user_id", userId)
+                    put("p_amount", amount)
+                    put("p_note", note.trim())
+                    put("p_request_id", requestId)
+                }
+            ).data
+            val result = json.decodeFromString(PpobAdminTopupResultDto.serializer(), raw)
+            loadAdminMembers()
+            loadAdminHome()
+            Result.success(result)
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException(friendlyError(e), e))
+        } finally {
+            _actionLoading.value = false
+        }
+    }
+
     private fun friendlyError(e: Exception): String = PpobErrorMessage.friendly(e.message)
 
     private fun providerMessage(code: String?): String = when (code?.trim()) {
         "14" -> "Pelanggan tidak ditemukan."
         "20" -> "Produk PLN pascabayar belum terdaftar di provider."
-        "102" -> "IP server belum diizinkan provider IAK."
+        "102" -> "IP server belum diizinkan provider DigiPro."
         else -> "Inquiry gagal (kode ${code ?: "-"})."
     }
 }

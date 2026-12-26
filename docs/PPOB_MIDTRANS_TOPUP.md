@@ -1,3 +1,9 @@
+# RETIRED (Phase 132)
+
+Alur top up saldo mandiri per user via Midtrans sudah tidak digunakan. Edge function ppob-midtrans mengembalikan HTTP 410. Saldo biller hanya ditambahkan oleh Admin PPOB melalui RPC ppob_admin_topup_biller (ledger TOPUP / ADMIN_TOPUP), dengan saldo deposit DigiPro resmi (cek-saldo) sebagai referensi. Dokumen di bawah ini disimpan untuk histori/rollback.
+
+---
+
 # Top Up Saldo PPOB Per User via Midtrans (Phase 122)
 
 Menggantikan top up mandiri berbasis delta saldo deposit IAK agregat. Setiap
