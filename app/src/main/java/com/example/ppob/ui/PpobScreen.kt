@@ -1,16 +1,28 @@
 package com.example.ppob.ui
 
+import android.Manifest
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.AdminPanelSettings
@@ -21,6 +33,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Refresh
@@ -50,13 +63,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.ppob.data.PpobRepository
 import com.example.ppob.data.PpobTransactionDetailDto
 import com.example.ppob.domain.PpobAdminMember
@@ -65,10 +83,15 @@ import com.example.ppob.domain.PpobFeePolicy
 import com.example.ppob.domain.PpobInquiry
 import com.example.ppob.domain.PpobMoney
 import com.example.ppob.domain.PpobPayResult
+import com.example.ppob.domain.PpobReceiptFormatter
 import com.example.ppob.domain.PpobRole
 import com.example.ppob.domain.PpobTransaction
 import com.example.ppob.domain.PpobTransactionStatus
+import com.example.ppob.domain.toDomain
+import com.example.ui.screens.printer.BluetoothPrinterManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** ref_id pembayaran dari klien; dipakai ulang saat retry agar idempoten. */
 private fun newPayRef(): String =
@@ -87,11 +110,11 @@ fun PpobScreen(
     var initialIdpel by remember { mutableStateOf(initialIdpel.trim()) }
 
     val (title, subtitle) = when (route) {
-        PpobRoute.HUB -> "BMAX PPOB" to "Listrik pascabayar • Digipro"
-        PpobRoute.PAY -> "Bayar Listrik" to "PLN pascabayar • Digipro"
+        PpobRoute.HUB -> "BMAX PPOB" to "Listrik pascabayar • Digiflazz"
+        PpobRoute.PAY -> "Bayar Listrik" to "PLN pascabayar • Digiflazz"
         PpobRoute.FEE -> "Biaya Admin" to "Margin Anda per transaksi"
         PpobRoute.HISTORY -> "Riwayat PPOB" to "Semua transaksi Anda"
-        PpobRoute.ADMIN -> "Admin PPOB" to "Saldo DigiPro & biller"
+        PpobRoute.ADMIN -> "Admin PPOB" to "Saldo Digiflazz & biller"
     }
 
     fun goBack() {
@@ -270,11 +293,11 @@ private fun PpobHub(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Deposit DigiPro & Admin",
+                                "Deposit Digiflazz & Admin",
                                 style = ppobHeading(14.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
                             )
                             Text(
-                                "Cek saldo DigiPro resmi dan kelola saldo biller.",
+                                "Cek saldo Digiflazz resmi dan kelola saldo biller.",
                                 style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
@@ -391,14 +414,14 @@ private fun PpobBalanceHero(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Box(
+                Image(
+                    painter = painterResource(R.drawable.ic_digiflazz_logo),
+                    contentDescription = "Digiflazz",
+                    contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(PpobGold.copy(alpha = 0.95f))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text("DigiPro", style = ppobHeading(9.sp, FontWeight.Black, PpobNavy, letterSpacing = 0.6.sp))
-                }
+                        .height(26.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                )
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -646,7 +669,7 @@ private fun PpobPayScreen(
                         Icon(Icons.Outlined.Info, contentDescription = null, tint = PpobBlue, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Saldo dipotong sebesar tagihan + admin PLN + biaya layanan DigiPro. " +
+                            "Saldo dipotong sebesar tagihan + admin PLN + biaya layanan Digiflazz. " +
                                 "Biaya admin Anda ditambahkan ke total pelanggan dan menjadi margin Anda.",
                             style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
                         )
@@ -771,7 +794,7 @@ private fun InquiryCard(
                     style = ppobMoney(21.sp, FontWeight.Black, PpobBlue)
                 )
                 Text(
-                    "Tagihan + admin PLN + biaya layanan DigiPro",
+                    "Tagihan + admin PLN + biaya layanan Digiflazz",
                     style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                 )
             }
@@ -1065,7 +1088,7 @@ private fun PpobFeeScreen() {
                     Spacer(Modifier.width(8.dp))
                     Text(
                         "Perubahan hanya berlaku untuk transaksi baru. Transaksi lama tetap memakai biaya yang tersimpan saat itu. " +
-                            "Saldo Anda hanya dipotong sebesar tagihan + biaya layanan DigiPro.",
+                            "Saldo Anda hanya dipotong sebesar tagihan + biaya layanan Digiflazz.",
                         style = ppobBody(10.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 15.sp)
                     )
                 }
@@ -1081,6 +1104,7 @@ private fun PpobFeeScreen() {
 @Composable
 private fun PpobHistoryScreen() {
     val repository = PpobRepository
+    val context = LocalContext.current
     val transactions by repository.transactions.collectAsState()
     val loading by repository.transactionsLoading.collectAsState()
     val error by repository.transactionsError.collectAsState()
@@ -1089,6 +1113,92 @@ private fun PpobHistoryScreen() {
     var selected by remember { mutableStateOf<PpobTransaction?>(null) }
     var detail by remember { mutableStateOf<PpobTransactionDetailDto?>(null) }
     var detailLoading by remember { mutableStateOf(false) }
+
+    var showBluetoothDialog by remember { mutableStateOf(false) }
+    var showPrinterPicker by remember { mutableStateOf(false) }
+    var isPrinting by remember { mutableStateOf(false) }
+    var isConnectingPrinter by remember { mutableStateOf(false) }
+    var pendingPrintTx by remember { mutableStateOf<PpobTransaction?>(null) }
+
+    fun startPrintNow() {
+        val tx = pendingPrintTx ?: return
+        if (isPrinting) return
+        isPrinting = true
+        scope.launch {
+            try {
+                Toast.makeText(context, "Mencetak...", Toast.LENGTH_SHORT).show()
+                val result = withContext(Dispatchers.IO) {
+                    val paperWidth = BluetoothPrinterManager.getPaperWidth(context)
+                    val columns = if (paperWidth == 80) 48 else 32
+                    val receipt = PpobReceiptFormatter.format(tx, columns)
+                    BluetoothPrinterManager.printText(context, receipt)
+                }
+                result.fold(
+                    { Toast.makeText(context, "Cetak berhasil", Toast.LENGTH_SHORT).show() },
+                    { err ->
+                        Toast.makeText(
+                            context,
+                            err.message?.takeIf { it.isNotBlank() } ?: "Printer tidak merespons",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                )
+            } finally {
+                isPrinting = false
+            }
+        }
+    }
+
+    val btPermissions = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            emptyArray()
+        }
+    }
+    var btPermissionGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                btPermissions.all {
+                    ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+                }
+        )
+    }
+
+    val btPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        if (result.values.all { it }) {
+            btPermissionGranted = true
+            if (!BluetoothPrinterManager.isBluetoothEnabled(context)) {
+                showBluetoothDialog = true
+            } else {
+                showPrinterPicker = true
+            }
+        } else {
+            Toast.makeText(context, "Izin Bluetooth diperlukan untuk menghubungkan printer.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val btEnableLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            showPrinterPicker = true
+        } else {
+            Toast.makeText(context, "Bluetooth tidak diaktifkan — cetak dibatalkan.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val openPrintSetup: (PpobTransaction) -> Unit = { tx ->
+        pendingPrintTx = tx
+        when {
+            !btPermissionGranted -> btPermissionLauncher.launch(btPermissions)
+            !BluetoothPrinterManager.isBluetoothEnabled(context) -> showBluetoothDialog = true
+            BluetoothPrinterManager.isConnected() -> startPrintNow()
+            else -> showPrinterPicker = true
+        }
+    }
 
     LaunchedEffect(filter) {
         repository.loadTransactions(status = filter)
@@ -1153,8 +1263,13 @@ private fun PpobHistoryScreen() {
         }
     }
 
-    if (selected != null) {
-        val tx = selected!!
+    val selectedTransaction = selected
+    if (selectedTransaction != null) {
+        val tx = detail?.transaction
+            ?.takeIf { it.refId.isNotBlank() && it.refId == selectedTransaction.refId }
+            ?.toDomain()
+            ?: selectedTransaction
+        val providerRef = tx.providerReference
         AlertDialog(
             onDismissRequest = { selected = null; detail = null },
             containerColor = MaterialTheme.colorScheme.surface,
@@ -1163,15 +1278,29 @@ private fun PpobHistoryScreen() {
                 Text("Detail Transaksi", style = ppobHeading(17.sp, FontWeight.Bold))
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     PpobInfoRow("IDPEL", tx.idpel)
                     PpobInfoRow("Nama", tx.customerName ?: "-")
-                    PpobInfoRow("Periode", tx.period ?: "-")
+                    PpobInfoRow("Tarif / daya", tx.tariffPower)
+                    PpobInfoRow("Periode", tx.periodDisplay ?: "-")
+                    PpobInfoRow("Stand meter awal", tx.standMeterAwal ?: "-")
+                    PpobInfoRow("Stand meter akhir", tx.standMeterAkhir ?: "-")
+                    if (tx.standMeterAwal == null && tx.standMeterAkhir == null) {
+                        tx.standMeterRaw?.let { PpobInfoRow("Stand meter", it) }
+                    }
                     PpobInfoRow("Status", tx.status.label)
+                    PpobInfoRow("Tagihan", PpobMoney.rupiah(tx.billAmount))
+                    if (tx.penalty > 0L) PpobInfoRow("Denda", PpobMoney.rupiah(tx.penalty))
+                    if (tx.providerAdmin > 0L) PpobInfoRow("Admin PLN", PpobMoney.rupiah(tx.providerAdmin))
+                    PpobInfoRow("Biaya admin", PpobMoney.rupiah(tx.adminFee))
                     PpobInfoRow("Total pelanggan", PpobMoney.rupiah(tx.totalCustomer), bold = true)
                     PpobInfoRow("Potongan saldo", PpobMoney.rupiah(tx.providerCost))
-                    PpobInfoRow("Biaya admin", PpobMoney.rupiah(tx.adminFee))
-                    tx.serial?.let { PpobInfoRow("Serial", it) }
+                    if (!providerRef.isNullOrBlank()) PpobInfoRow("Ref provider", providerRef)
+                    tx.serial?.takeIf { it.isNotBlank() }?.let { PpobInfoRow("Serial", it) }
+                    tx.errorMessage?.takeIf { it.isNotBlank() }?.let { PpobInfoRow("Keterangan", it) }
                     Text(
                         "Ref: ${tx.refId}",
                         style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant),
@@ -1191,8 +1320,167 @@ private fun PpobHistoryScreen() {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selected = null; detail = null }) {
-                    Text("Tutup", style = ppobBody(12.sp, FontWeight.SemiBold, PpobBlue))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = { openPrintSetup(tx) },
+                        enabled = !isPrinting && !isConnectingPrinter,
+                        modifier = Modifier.testTag("ppob_history_print")
+                    ) {
+                        Icon(
+                            Icons.Outlined.Print,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            if (isPrinting) "Mencetak..." else "Cetak",
+                            style = ppobBody(12.sp, FontWeight.SemiBold, PpobBlue)
+                        )
+                    }
+                    TextButton(onClick = { selected = null; detail = null }) {
+                        Text("Tutup", style = ppobBody(12.sp, FontWeight.SemiBold, PpobBlue))
+                    }
+                }
+            }
+        )
+    }
+
+    if (showBluetoothDialog) {
+        AlertDialog(
+            onDismissRequest = { showBluetoothDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Bluetooth belum aktif", style = ppobHeading(17.sp, FontWeight.Bold)) },
+            text = {
+                Text(
+                    "Bluetooth diperlukan untuk menghubungkan printer thermal. " +
+                        "Aktifkan Bluetooth agar struk bisa dicetak.",
+                    style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showBluetoothDialog = false
+                    val enableBluetooth = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
+                    try {
+                        btEnableLauncher.launch(enableBluetooth)
+                    } catch (_: SecurityException) {
+                        btPermissionLauncher.launch(btPermissions)
+                    }
+                }) {
+                    Text("Aktifkan Bluetooth", style = ppobBody(12.sp, FontWeight.SemiBold, PpobBlue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBluetoothDialog = false }) {
+                    Text("Batal", style = ppobBody(12.sp, FontWeight.SemiBold))
+                }
+            }
+        )
+    }
+
+    if (showPrinterPicker) {
+        var availableDevices by remember(showPrinterPicker) {
+            mutableStateOf(BluetoothPrinterManager.pairedDevices(context))
+        }
+        // Printer terakhir yang dipilih: sambung otomatis lalu cetak tanpa ketuk ulang.
+        LaunchedEffect(showPrinterPicker) {
+            if (showPrinterPicker && BluetoothPrinterManager.savedPrinterAddress(context) != null) {
+                isConnectingPrinter = true
+                val connected = BluetoothPrinterManager.ensureConnected(context).isSuccess
+                isConnectingPrinter = false
+                if (connected) {
+                    showPrinterPicker = false
+                    startPrintNow()
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showPrinterPicker = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Pilih printer", style = ppobHeading(17.sp, FontWeight.Bold)) },
+            text = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    if (isConnectingPrinter) {
+                        Text(
+                            "Menyambungkan ke printer terakhir...",
+                            style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
+                    } else if (availableDevices.isEmpty()) {
+                        Text(
+                            "Belum ada printer Bluetooth yang dipasangkan. " +
+                                "Pasangkan printer lewat Pengaturan Bluetooth Android, " +
+                                "lalu buka kembali dialog ini.",
+                            style = ppobBody(11.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
+                        )
+                    } else {
+                        availableDevices.forEach { device ->
+                            val alreadyConnected = BluetoothPrinterManager.connectedName() == device.name
+                            OutlinedButton(
+                                onClick = {
+                                    if (!isConnectingPrinter) {
+                                        isConnectingPrinter = true
+                                        scope.launch {
+                                            val result = BluetoothPrinterManager.connect(context, device)
+                                            isConnectingPrinter = false
+                                            result.fold(
+                                                {
+                                                    showPrinterPicker = false
+                                                    startPrintNow()
+                                                },
+                                                {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Gagal menghubungkan ${device.name ?: device.address}.",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                }
+                                            )
+                                        }
+                                    }
+                                },
+                                enabled = !isConnectingPrinter,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (alreadyConnected) Icons.Outlined.CheckCircle else Icons.Outlined.Print,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "${device.name ?: "Bluetooth Printer"} — ${device.address}",
+                                    style = ppobBody(11.sp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val refreshed = BluetoothPrinterManager.pairedDevices(context)
+                    if (refreshed.isEmpty()) {
+                        runCatching {
+                            context.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                        }
+                    } else {
+                        availableDevices = refreshed
+                    }
+                }) {
+                    Text(
+                        if (availableDevices.isEmpty()) "Buka Pengaturan" else "Muat Ulang",
+                        style = ppobBody(12.sp, FontWeight.SemiBold, PpobBlue)
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPrinterPicker = false }) {
+                    Text("Batal", style = ppobBody(12.sp, FontWeight.SemiBold))
                 }
             }
         )
@@ -1341,11 +1629,18 @@ private fun PpobAdminScreen() {
         item {
             PpobCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    PpobIconBadge(Icons.Outlined.AccountBalanceWallet, PpobTeal, size = 44.dp)
+                    Image(
+                        painter = painterResource(R.drawable.ic_digiflazz_logo),
+                        contentDescription = "Logo Digiflazz",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Saldo Deposit DigiPro",
+                            "Saldo Deposit Digiflazz",
                             style = ppobHeading(14.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurface)
                         )
                         when {
@@ -1355,13 +1650,13 @@ private fun PpobAdminScreen() {
                                 Text(
                                     PpobMoney.rupiah(providerBalance!!),
                                     style = ppobMoney(22.sp, FontWeight.Black, MaterialTheme.colorScheme.onSurface),
-                                    modifier = Modifier.testTag("ppob_admin_digipro_balance")
+                                    modifier = Modifier.testTag("ppob_admin_digiflazz_balance")
                                 )
                             else ->
                                 Text("Belum tersedia", style = ppobBody(18.sp, FontWeight.Bold, MaterialTheme.colorScheme.onSurfaceVariant))
                         }
                         Text(
-                            "Saldo resmi akun DigiPro (cek-saldo). Referensi sebelum menambah saldo biller.",
+                            "Saldo resmi akun Digiflazz (cek-saldo). Referensi sebelum menambah saldo biller.",
                             style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -1369,7 +1664,7 @@ private fun PpobAdminScreen() {
                         onClick = { scope.launch { repository.loadProviderBalance() } },
                         enabled = !providerBalanceLoading
                     ) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang saldo DigiPro")
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Muat ulang saldo Digiflazz")
                     }
                 }
                 providerBalanceError?.let { message ->
@@ -1523,7 +1818,7 @@ private fun PpobAdminScreen() {
 
         item {
             Text(
-                "Tambah saldo hanya untuk biller (Biller/Kasir) aktif. Saldo biller bertambah lewat ledger Admin PPOB; saldo deposit DigiPro ditampilkan sebagai referensi.",
+                "Tambah saldo hanya untuk biller (Biller/Kasir) aktif. Saldo biller bertambah lewat ledger Admin PPOB; saldo deposit Digiflazz ditampilkan sebagai referensi.",
                 style = ppobBody(9.5.sp, FontWeight.Normal, MaterialTheme.colorScheme.onSurfaceVariant)
             )
         }
@@ -1541,7 +1836,7 @@ private fun PpobAdminScreen() {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(member.fullName ?: member.username ?: member.userId, style = ppobHeading(13.sp, FontWeight.Bold))
                     PpobInfoRow("Saldo biller saat ini", PpobMoney.rupiah(member.balance))
-                    PpobInfoRow("Saldo deposit DigiPro", if (providerBalance != null) PpobMoney.rupiah(providerBalance!!) else "Belum tersedia")
+                    PpobInfoRow("Saldo deposit Digiflazz", if (providerBalance != null) PpobMoney.rupiah(providerBalance!!) else "Belum tersedia")
                     OutlinedTextField(
                         value = topupAmount,
                         onValueChange = { topupAmount = it.filter(Char::isDigit).take(12); topupError = null },
@@ -1562,7 +1857,7 @@ private fun PpobAdminScreen() {
                     )
                     if (providerBalance != null && amountValue != null && amountValue > providerBalance!!) {
                         Spacer(Modifier.height(4.dp))
-                        PpobNotice("Nominal melebihi saldo deposit DigiPro saat ini.", PpobTone.WARNING)
+                        PpobNotice("Nominal melebihi saldo deposit Digiflazz saat ini.", PpobTone.WARNING)
                     }
                     if (topupError != null) {
                         Spacer(Modifier.height(4.dp))

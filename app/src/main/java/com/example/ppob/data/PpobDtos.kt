@@ -2,6 +2,7 @@ package com.example.ppob.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /**
  * DTO PPOB - semua nama kolom mengikuti respons PostgREST/edge function
@@ -58,6 +59,10 @@ data class PpobTransactionDto(
     val status: String = "",
     @SerialName("provider_ref") val providerRef: String? = null,
     val serial: String? = null,
+    val provider: String? = null,
+    @SerialName("provider_ref_id") val providerRefId: String? = null,
+    @SerialName("inquiry_ref") val inquiryRef: String? = null,
+    val inquiry: JsonElement? = null,
     @SerialName("error_code") val errorCode: String? = null,
     @SerialName("error_message") val errorMessage: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
@@ -78,7 +83,7 @@ data class PpobTransactionEventDto(
 )
 
 // ---------------------------------------------------------------------------
-// Edge function ppob-digipro
+// Edge function ppob-digiflazz
 // ---------------------------------------------------------------------------
 
 @Serializable

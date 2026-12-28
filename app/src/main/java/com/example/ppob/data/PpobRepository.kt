@@ -186,7 +186,7 @@ object PpobRepository {
     suspend fun inquiry(idpel: String): Result<PpobInquiry> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-digipro") {
+            val response = client.functions.invoke("ppob-digiflazz") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "inquiry", idpel = idpel))
@@ -212,7 +212,7 @@ object PpobRepository {
     suspend fun pay(idpel: String, adminFee: Long, refId: String): Result<PpobPayResult> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-digipro") {
+            val response = client.functions.invoke("ppob-digiflazz") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "pay", idpel = idpel, adminFee = adminFee, refId = refId))
@@ -271,7 +271,7 @@ object PpobRepository {
     suspend fun checkStatus(refId: String): Result<PpobPayResult> {
         _actionLoading.value = true
         return try {
-            val response = client.functions.invoke("ppob-digipro") {
+            val response = client.functions.invoke("ppob-digiflazz") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "status", refId = refId))
@@ -379,14 +379,14 @@ object PpobRepository {
     }
 
     // -----------------------------------------------------------------------
-    // Saldo deposit DigiPro (resmi cek-saldo) - khusus admin PPOB
+    // Saldo deposit Digiflazz (resmi cek-saldo) - khusus admin PPOB
     // -----------------------------------------------------------------------
 
     suspend fun loadProviderBalance(): Result<Long> {
         _providerBalanceLoading.value = true
         _providerBalanceError.value = null
         return try {
-            val response = client.functions.invoke("ppob-digipro") {
+            val response = client.functions.invoke("ppob-digiflazz") {
                 contentType(ContentType.Application.Json)
                 accept(ContentType.Application.Json)
                 setBody(PpobActionRequest(action = "balance"))
@@ -445,7 +445,7 @@ object PpobRepository {
     private fun providerMessage(code: String?): String = when (code?.trim()) {
         "14" -> "Pelanggan tidak ditemukan."
         "20" -> "Produk PLN pascabayar belum terdaftar di provider."
-        "102" -> "IP server belum diizinkan provider DigiPro."
+        "102" -> "IP server belum diizinkan provider Digiflazz."
         else -> "Inquiry gagal (kode ${code ?: "-"})."
     }
 }
